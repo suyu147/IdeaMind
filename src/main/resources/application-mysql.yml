@@ -1,0 +1,9 @@
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: ${IDEAMIND_DB_URL:jdbc:mysql://127.0.0.1:3306/ideamind?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: root
+    password: sun2006122
+    driver-class-name: com.mysql.cj.jdbc.Driver

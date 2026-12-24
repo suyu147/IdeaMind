@@ -1,0 +1,89 @@
+CREATE TABLE IF NOT EXISTS ideamind_workspace (
+    id VARCHAR(36) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    automation_ready BOOLEAN NOT NULL DEFAULT FALSE,
+    confirmed_version VARCHAR(36) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_message (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    turn_no INT NOT NULL,
+    role VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    choices TEXT NULL,
+    multi BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_node (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    type VARCHAR(80) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    detail TEXT NULL,
+    status VARCHAR(20) NOT NULL,
+    source_message_id VARCHAR(36) NULL,
+    source_kind VARCHAR(40) NOT NULL DEFAULT 'user',
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    edited BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_edge (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    from_node_id VARCHAR(36) NOT NULL,
+    to_node_id VARCHAR(36) NOT NULL,
+    relation VARCHAR(40) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_chain_item (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    node_id VARCHAR(36) NOT NULL,
+    band VARCHAR(80) NOT NULL,
+    layer INT NOT NULL DEFAULT 0,
+    order_index INT NOT NULL,
+    locked BOOLEAN NOT NULL DEFAULT FALSE,
+    user_edited BOOLEAN NOT NULL DEFAULT FALSE,
+    user_note TEXT NULL,
+    insert_reason VARCHAR(255) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_proposal (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    kind VARCHAR(40) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    payload TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP NULL,
+    resolved_by_message_id VARCHAR(36) NULL
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_source (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    message_id VARCHAR(36) NULL,
+    kind VARCHAR(40) NOT NULL,
+    label VARCHAR(255) NULL,
+    content TEXT NULL,
+    uri VARCHAR(1000) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideamind_image_version (
+    id VARCHAR(36) PRIMARY KEY,
+    workspace_id VARCHAR(36) NOT NULL,
+    version_no INT NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    snapshot TEXT NOT NULL,
+    confirmed_at TIMESTAMP NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

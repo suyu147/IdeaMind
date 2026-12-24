@@ -1,0 +1,25 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: ideamind
+  profiles:
+    default: mysql
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/ideamind?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: sun2006122
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    init:
+      mode: always
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+ideamind:
+  llm:
+    url: ${IDEAMIND_LLM_URL:https://api.deepseek.com/chat/completions}
+    model: ${IDEAMIND_LLM_MODEL:deepseek-chat}
+    key: ${IDEAMIND_LLM_KEY:}

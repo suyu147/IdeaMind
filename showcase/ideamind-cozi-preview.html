@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f4">
+  <title>IdeaMind · 创意工作台预览</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f4f5f3;
+      --sidebar: #f6f7f5;
+      --paper: #fff;
+      --ink: #242822;
+      --soft-ink: #5f655e;
+      --muted: #969c95;
+      --line: #e8eae6;
+      --line-strong: #dfe3dc;
+      --green: #65816d;
+      --green-deep: #42634a;
+      --green-soft: #edf3ed;
+      --coral: #f17d89;
+      --cream: #eef0ec;
+      --amber: #bd8d55;
+      --blue: #7894ac;
+      --shadow: 0 2px 9px rgba(33, 42, 34, .045), 0 15px 42px rgba(33, 42, 34, .045);
+      --radius: 16px;
+      font-family: "DM Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 360px; min-height: 100vh; height: 100vh; overflow: hidden; color: var(--ink); background: var(--canvas); font-size: 14px; }
+    button, textarea, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid rgba(101, 129, 109, .28); outline-offset: 2px; }
+    button:disabled { cursor: default; opacity: .52; }
+    .icon { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; flex: 0 0 auto; }
+    .icon svg, [data-icon] > svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .app { display: flex; width: 100%; height: 100%; padding: 10px; gap: 10px; }
+
+    /* Persistent navigation, kept deliberately quiet like the reference. */
+    .sidebar { width: 244px; flex: 0 0 244px; display: flex; flex-direction: column; min-height: 0; padding: 15px 10px 10px; border-radius: 14px; background: var(--sidebar); }
+    .brand-row { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+    .brand { display: flex; align-items: center; gap: 9px; color: #20251f; font-size: 20px; font-weight: 740; letter-spacing: -.8px; }
+    .brand-mark { position: relative; width: 22px; height: 22px; display: grid; place-items: center; }
+    .brand-mark::before { content: ""; position: absolute; inset: 2px; border: 1.7px solid var(--green); border-radius: 7px 7px 7px 2px; transform: rotate(-8deg); }
+    .brand-mark::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--coral); box-shadow: 7px -5px 0 var(--green); transform: translate(-3px, 2px); }
+    .brand-caption { display: block; margin-top: -1px; color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: .9px; }
+    .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 auto; border: 0; border-radius: 10px; background: transparent; color: var(--muted); transition: background .18s, color .18s, transform .18s; }
+    .icon-button:hover { background: #eeefed; color: var(--ink); }
+    .icon-button:active { transform: scale(.96); }
+    .new-idea { display: flex; width: 100%; align-items: center; gap: 11px; margin: 13px 0 20px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: #343a34; text-align: left; box-shadow: 0 1px 2px rgba(27, 33, 27, .02); transition: border-color .18s, box-shadow .18s; }
+    .new-idea:hover { border-color: #cdd7cd; box-shadow: var(--shadow); }
+    .new-idea .plus { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid #d9ded7; border-radius: 50%; color: var(--green); }
+    .side-label { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; margin: 0 0 7px; color: #91968f; font-size: 11px; letter-spacing: .35px; }
+    .side-nav { display: grid; gap: 3px; }
+    .nav-item, .recent-item { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 39px; padding: 7px 10px; border: 0; border-radius: 10px; background: transparent; color: #676d66; text-align: left; transition: color .18s, background .18s; }
+    .nav-item:hover, .recent-item:hover { color: var(--ink); background: #eeefed; }
+    .nav-item.active { color: #303a31; background: #e9ebe8; font-weight: 590; }
+    .nav-item.active::before { position: absolute; left: 0; width: 3px; height: 18px; border-radius: 0 4px 4px 0; background: var(--green); content: ""; }
+    .nav-item .icon, .recent-item .icon { color: #9ba199; }
+    .nav-item.active .icon { color: var(--green); }
+    .nav-count { margin-left: auto; color: #a2a69f; font-size: 11px; font-weight: 450; }
+    .side-divider { height: 1px; margin: 17px 8px 15px; background: var(--line); }
+    .recent-label { margin-top: 0; }
+    .recent-item { min-height: 35px; gap: 9px; color: #626860; font-size: 13px; }
+    .recent-icon { display: grid; width: 21px; height: 21px; place-items: center; flex: 0 0 auto; border-radius: 8px; background: #edf0eb; color: var(--green); font-size: 11px; }
+    .recent-item.current { background: #ebeeea; color: #3a463b; }
+    .recent-item.current .recent-icon { background: #dce8dc; }
+    .recent-item .recent-time { margin-left: auto; color: #a2a69f; font-size: 10px; }
+    .sidebar-spacer { flex: 1; min-height: 18px; }
+    .model-card { display: flex; align-items: center; gap: 10px; margin: 0 2px 8px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255, 255, 255, .8); }
+    .model-mark { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 9px; background: #f0f4ef; color: var(--green); }
+    .model-copy { min-width: 0; flex: 1; }
+    .model-title { font-size: 12px; font-weight: 570; }
+    .model-subtitle { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .online-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #70aa79; box-shadow: 0 0 0 3px #edf5ed; vertical-align: 1px; }
+    .user-card { display: flex; align-items: center; gap: 9px; padding: 9px 7px 4px; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; }
+    .user-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid #e1e9e1; border-radius: 50%; background: #edf2eb; color: #607762; font-size: 12px; font-weight: 650; }
+    .user-meta { min-width: 0; flex: 1; }
+    .user-name { font-size: 12px; font-weight: 570; }
+    .user-plan { margin-top: 2px; color: #9a9e98; font-size: 10px; }
+
+    .main { position: relative; min-width: 0; min-height: 0; flex: 1; overflow: hidden; border: 1px solid rgba(229, 232, 227, .8); border-radius: 15px; background: var(--paper); box-shadow: 0 3px 18px rgba(31, 40, 32, .035); }
+    .screen { display: none; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+    .screen.active { display: flex; }
+
+    /* Main dialogue, right utility strip and collapsible visual workspace. */
+    .workbench { min-width: 0; flex: 1; display: flex; overflow: hidden; }
+    .chat-pane { position: relative; display: flex; min-width: 360px; min-height: 0; flex: 1 1 0; flex-direction: column; background: var(--paper); }
+    .thread-head { display: flex; min-height: 57px; align-items: center; justify-content: space-between; padding: 0 19px 0 23px; border-bottom: 1px solid #f0f1ee; }
+    .thread-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .thread-name { overflow: hidden; max-width: 370px; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .thread-status { display: flex; align-items: center; padding-left: 10px; border-left: 1px solid var(--line-strong); color: #8c958b; font-size: 12px; }
+    .thread-actions { display: flex; align-items: center; gap: 4px; }
+    .thread-scroll { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-color: #e3e7e2 transparent; scrollbar-width: thin; }
+    .chat-column { width: min(760px, calc(100% - 48px)); min-height: 100%; display: flex; flex-direction: column; margin: 0 auto; padding: 27px 0 26px; }
+    .date-mark { align-self: center; margin: 16px 0 25px; color: #a1a49e; font-size: 11px; }
+    .day-line { align-self: center; margin: 10px 0 26px; color: #a0a49d; font-size: 11px; }
+    .message { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 11px; margin: 0 0 22px; }
+    .message.user { margin-top: 2px; margin-bottom: 24px; }
+    .avatar-ai { position: relative; display: grid; width: 30px; height: 30px; place-items: center; overflow: hidden; border-radius: 50%; background: linear-gradient(135deg, #ff9da2, #ef7181); box-shadow: inset 0 1px 2px rgba(255,255,255,.75); }
+    .avatar-ai::before, .avatar-ai::after { position: absolute; top: 9px; width: 5px; height: 9px; border-radius: 4px; background: #322833; content: ""; }
+    .avatar-ai::before { left: 9px; } .avatar-ai::after { right: 9px; }
+    .avatar-user { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #e6ebef; border-radius: 50%; background: #edf3f7; color: #91a7b8; }
+    .avatar-user .icon { width: 15px; height: 15px; }
+    .message-body { min-width: 0; }
+    .message-label { display: flex; align-items: center; gap: 7px; min-height: 18px; margin: 0 0 7px; color: #4f554e; font-size: 12px; }
+    .ai-badge { padding: 2px 7px; border-radius: 10px; background: #f2f3f1; color: #838981; font-size: 9px; font-weight: 630; }
+    .message-copy { max-width: 610px; color: #434940; font-size: 14px; line-height: 1.8; }
+    .message.user .message-copy { display: inline-block; max-width: min(600px, 100%); padding: 9px 14px; border: 1px solid #eceeea; border-radius: 5px 16px 16px; background: #eff1ed; color: #313830; line-height: 1.6; }
+    .message-meta { margin-top: 6px; color: #a0a49d; font-size: 10px; }
+    .thinking-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; padding: 0; border: 0; background: transparent; color: #a0a49d; font-size: 11px; }
+    .thinking-link:hover { color: var(--green); }
+    .thinking-box { max-width: 540px; margin-top: 8px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfa; color: #697168; font-size: 12px; line-height: 1.65; }
+    .question-card { max-width: 580px; margin: 13px 0 0; padding: 13px; border: 1px solid #e8ece6; border-radius: 13px; background: #fcfdfb; }
+    .question-heading { margin-bottom: 10px; color: #50584e; font-size: 12px; font-weight: 570; }
+    .choice-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .choice { padding: 7px 10px; border: 1px solid #e7eae5; border-radius: 8px; background: #fff; color: #697168; font-size: 11px; transition: border .18s, background .18s, color .18s; }
+    .choice:hover, .choice.selected { border-color: #b9cbb9; background: #f1f5f0; color: #456349; }
+    .chat-flex-space { flex: 1; min-height: 10px; }
+    .scroll-latest { align-self: center; display: grid; width: 34px; height: 34px; margin: 0 0 14px; place-items: center; border: 1px solid #e8eae6; border-radius: 50%; background: #fff; color: #717870; box-shadow: 0 2px 7px rgba(30, 36, 30, .04); transition: transform .2s, box-shadow .2s; }
+    .scroll-latest:hover { transform: translateY(2px); box-shadow: 0 5px 12px rgba(30, 36, 30, .08); }
+    .composer-wrap { width: min(760px, calc(100% - 48px)); margin: 0 auto 18px; }
+    .composer { position: relative; padding: 12px 14px 9px; border: 1px solid #dcdfda; border-radius: 18px; background: #fff; box-shadow: 0 5px 20px rgba(34, 41, 34, .035); transition: border-color .2s, box-shadow .2s; }
+    .composer:focus-within { border-color: #bac9b9; box-shadow: 0 0 0 3px rgba(101, 129, 109, .07), 0 7px 24px rgba(34, 41, 34, .055); }
+    .composer textarea { display: block; width: 100%; min-height: 57px; max-height: 140px; resize: vertical; padding: 3px 0; border: 0; outline: none; background: transparent; color: #353a34; font-size: 14px; line-height: 1.65; }
+    .composer textarea::placeholder { color: #a0a59e; }
+    .composer textarea:focus-visible { outline: none; }
+    .composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
+    .composer-tools, .composer-submit { display: flex; align-items: center; gap: 6px; }
+    .composer-tool { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 7px; border: 0; border-radius: 8px; background: transparent; color: #969c95; font-size: 11px; }
+    .composer-tool:hover { background: #f4f5f3; color: #596257; }
+    .mode-chip { display: inline-flex; align-items: center; gap: 6px; color: #969b94; font-size: 11px; }
+    .mode-chip .online-dot { width: 6px; height: 6px; margin-right: 0; box-shadow: none; }
+    .send-button { display: grid; width: 33px; height: 33px; place-items: center; border: 0; border-radius: 50%; background: #848a82; color: #fff; transition: background .2s, transform .2s; }
+    .send-button:hover { transform: translateY(-1px); background: var(--green); }
+    .composer-hint { margin: 7px 4px 0; color: #b0b4ae; font-size: 9px; text-align: right; }
+
+    .tool-rail { z-index: 2; display: flex; width: 57px; flex: 0 0 57px; flex-direction: column; align-items: center; gap: 7px; padding: 14px 6px 12px; border-left: 1px solid #eff0ee; background: #fff; }
+    .rail-button { position: relative; display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 11px; background: transparent; color: #a0a59e; transition: background .18s, color .18s; }
+    .rail-button:hover { background: #f2f4f1; color: #495449; }
+    .rail-button.active { background: #eef3ed; color: var(--green-deep); }
+    .rail-button[data-tooltip]::after { position: absolute; z-index: 7; top: 50%; right: calc(100% + 9px); padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: #545a53; content: attr(data-tooltip); font-size: 10px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(4px, -50%); transition: .16s; box-shadow: 0 4px 14px rgba(30, 36, 30, .08); }
+    .rail-button:hover::after { opacity: 1; transform: translate(0, -50%); }
+    .rail-rule { width: 25px; height: 1px; margin: 3px 0; background: #e9ebe7; }
+    .rail-bottom { flex: 1; }
+
+    .graph-pane { display: flex; width: 0; min-width: 0; flex: 0 1 0; flex-direction: column; overflow: hidden; background: #f8f9f7; opacity: 0; transition: width .27s cubic-bezier(.2,.75,.25,1), flex-basis .27s cubic-bezier(.2,.75,.25,1), opacity .2s; }
+    .workbench.graph-open .graph-pane { width: min(48vw, 750px); min-width: 400px; flex-basis: min(48vw, 750px); border-left: 1px solid var(--line); opacity: 1; }
+    .graph-head { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 11px; padding: 0 15px; border-bottom: 1px solid var(--line); background: #fff; }
+    .graph-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .graph-title strong { font-size: 13px; font-weight: 590; }
+    .board-select { max-width: 155px; overflow: hidden; color: #9a9e98; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .graph-tabs { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid #eef0ec; border-radius: 9px; background: #f7f8f6; }
+    .graph-tab { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 0; border-radius: 7px; background: transparent; color: #858b83; font-size: 10px; }
+    .graph-tab.active { background: #fff; color: #394338; box-shadow: 0 1px 3px rgba(27, 33, 27, .08); }
+    .graph-actions { display: flex; align-items: center; gap: 2px; }
+    .graph-actions .icon-button { width: 32px; height: 32px; }
+    .zoom-label { min-width: 31px; color: #868c84; font-size: 9px; text-align: center; }
+    .graph-content { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
+    .graph-legend { display: flex; align-items: center; gap: 13px; padding: 12px 18px 5px; color: #8b9189; font-size: 9px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: #77927b; }
+    .legend-dot.guess { background: #d4a66e; }
+    .legend-dot.pending { background: #9aabb8; }
+    .graph-viewport { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; overflow: auto; padding: 4px 13px 10px; scrollbar-color: #e1e4df transparent; scrollbar-width: thin; }
+    .graph-stage-wrap { display: grid; min-width: min-content; min-height: 100%; place-items: center; }
+    .graph-stage { position: relative; width: 680px; height: 540px; transform: scale(1); transform-origin: center; transition: transform .18s; }
+    .graph-edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .graph-edges path { fill: none; stroke: #cbd5c9; stroke-width: 1.5; }
+    .graph-edges path.guess { stroke: #d9c6aa; stroke-dasharray: 5 6; }
+    .graph-node { position: absolute; display: flex; width: 185px; min-height: 70px; flex-direction: column; justify-content: center; padding: 10px 12px; border: 1px solid #e3e8e1; border-radius: 12px; background: rgba(255,255,255,.97); color: #414940; text-align: left; box-shadow: 0 3px 13px rgba(35, 43, 35, .045); transition: border .18s, box-shadow .18s, transform .18s; }
+    .graph-node:hover { transform: translateY(-2px); border-color: #bdcbbd; box-shadow: 0 8px 20px rgba(35, 43, 35, .09); }
+    .graph-node.selected { border-color: #85a086; box-shadow: 0 0 0 3px rgba(101,129,109,.11), 0 5px 15px rgba(35,43,35,.055); }
+    .graph-node.root { top: 230px; left: 264px; width: 153px; min-height: 80px; align-items: center; border-color: #b8cbb8; background: #f4f8f2; text-align: center; }
+    .graph-node.top-left { top: 74px; left: 24px; }
+    .graph-node.bottom-left { top: 388px; left: 24px; }
+    .graph-node.top-right { top: 74px; right: 24px; }
+    .graph-node.bottom-right { top: 388px; right: 24px; }
+    .graph-node-title { display: block; font-size: 11px; font-weight: 590; line-height: 1.5; }
+    .graph-node-meta { display: flex; align-items: center; gap: 5px; margin-top: 5px; color: #a0a59e; font-size: 9px; }
+    .graph-node-status { width: 6px; height: 6px; border-radius: 50%; background: #7b9a7c; }
+    .graph-node-status.guess { background: #d5a36b; }
+    .graph-node-status.pending { background: #94a9b8; }
+    .node-detail { display: flex; min-height: 67px; align-items: center; gap: 11px; padding: 10px 16px; border-top: 1px solid var(--line); background: #fff; }
+    .node-detail-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: #f2f5f0; color: var(--green); }
+    .node-detail-copy { min-width: 0; flex: 1; }
+    .node-detail-title { margin-bottom: 3px; font-size: 10px; font-weight: 590; }
+    .node-detail-text { overflow: hidden; color: #8c928a; font-size: 9px; line-height: 1.55; text-overflow: ellipsis; }
+    .graph-chain { display: none; min-height: 0; flex: 1; overflow: auto; padding: 19px 21px 26px; }
+    .graph-chain.active { display: block; }
+    .chain-note { display: flex; align-items: center; gap: 7px; margin-bottom: 18px; color: #90958e; font-size: 10px; line-height: 1.6; }
+    .chain-band { position: relative; padding: 0 0 14px 18px; border-left: 1px solid #dce3d9; }
+    .chain-band:last-child { border-left-color: transparent; }
+    .chain-band::before { position: absolute; top: 2px; left: -4px; width: 7px; height: 7px; border: 1px solid #aec2ad; border-radius: 50%; background: #fff; content: ""; }
+    .chain-band-title { margin: -2px 0 10px; color: #879083; font-size: 10px; }
+    .chain-card { display: flex; align-items: center; gap: 9px; margin: 0 0 7px; padding: 10px 11px; border: 1px solid #e9ece7; border-radius: 10px; background: #fff; }
+    .chain-card .chain-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #729171; }
+    .chain-card .chain-dot.guess { background: #d5a36b; }
+    .chain-card .chain-copy { min-width: 0; flex: 1; }
+    .chain-card strong { display: block; font-size: 10px; font-weight: 550; line-height: 1.5; }
+    .chain-card small { color: #9a9e97; font-size: 9px; }
+    .chain-card .icon-button { width: 27px; height: 27px; }
+
+    /* Additional preview-only pages. */
+    .content-screen { display: none; min-width: 0; flex: 1; flex-direction: column; overflow: auto; padding: 35px clamp(24px, 5vw, 72px) 42px; background: #fff; }
+    .content-screen.active { display: flex; }
+    .page-topline { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; color: #969b94; font-size: 10px; letter-spacing: .25px; }
+    .page-title-row { display: flex; align-items: end; justify-content: space-between; gap: 22px; margin-bottom: 24px; }
+    .page-title { margin: 0; color: #282d27; font-size: clamp(22px, 2vw, 29px); font-weight: 630; letter-spacing: -.9px; }
+    .page-subtitle { max-width: 650px; margin: 7px 0 0; color: #8d938b; font-size: 12px; line-height: 1.7; }
+    .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 37px; padding: 0 13px; border: 1px solid #607d66; border-radius: 10px; background: #607d66; color: #fff; font-size: 11px; font-weight: 550; box-shadow: 0 3px 9px rgba(72, 105, 76, .11); transition: background .18s, transform .18s; }
+    .primary-button:hover { transform: translateY(-1px); background: #516d58; }
+    .quiet-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 35px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #626860; font-size: 11px; }
+    .quiet-button:hover { background: #f8f9f7; color: var(--ink); }
+    .search-line { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #989d96; }
+    .search-line input { width: 100%; border: 0; outline: 0; color: #4b5149; font-size: 11px; }
+    .search-line input:focus-visible { outline: 0; }
+    .filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 19px; }
+    .filter-pill { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: #81877f; font-size: 10px; }
+    .filter-pill.active { border-color: #d6e1d4; background: #f1f5f0; color: #547257; }
+    .project-list { display: grid; gap: 9px; }
+    .project-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 15px 16px; border: 1px solid #eaede8; border-radius: 12px; background: #fff; transition: border .18s, box-shadow .18s, transform .18s; }
+    .project-card:hover { transform: translateY(-1px); border-color: #d6dfd4; box-shadow: 0 7px 20px rgba(34, 42, 34, .045); }
+    .project-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .project-symbol { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: #f0f3ee; color: var(--green); }
+    .project-copy { min-width: 0; }
+    .project-title { overflow: hidden; margin: 0 0 4px; color: #3a4039; font-size: 12px; font-weight: 580; text-overflow: ellipsis; white-space: nowrap; }
+    .project-summary { overflow: hidden; margin: 0; color: #91968f; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .project-state { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; color: #788b79; font-size: 9px; }
+    .project-state::before { width: 6px; height: 6px; border-radius: 50%; background: #80a07e; content: ""; }
+    .project-state.pending { color: #a18b6e; }
+    .project-state.pending::before { background: #d4a671; }
+    .project-side { display: flex; align-items: center; gap: 14px; color: #a0a49e; font-size: 9px; }
+    .project-side button { color: #879085; }
+    .mini-stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .mini-stat { padding: 13px 14px; border: 1px solid #eaede8; border-radius: 11px; background: #fbfcfa; }
+    .mini-stat strong { display: block; color: #404840; font-size: 17px; font-weight: 620; }
+    .mini-stat span { display: block; margin-top: 3px; color: #999e97; font-size: 9px; }
+
+    .deliverable-layout { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: 21px; min-height: 0; }
+    .document-card { padding: 24px clamp(18px, 3.1vw, 42px); border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 6px 22px rgba(35, 43, 35, .035); }
+    .document-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid var(--line); color: #9ba098; font-size: 9px; }
+    .doc-eyebrow { margin: 24px 0 7px; color: #799078; font-size: 9px; font-weight: 620; letter-spacing: 1.1px; text-transform: uppercase; }
+    .document-card h2 { margin: 0; color: #30372f; font-size: 24px; font-weight: 630; letter-spacing: -.65px; }
+    .doc-lead { margin: 10px 0 20px; color: #777e75; font-size: 11px; line-height: 1.8; }
+    .document-card h3 { margin: 20px 0 8px; color: #3e463d; font-size: 13px; font-weight: 610; }
+    .document-card p, .document-card li { color: #737a71; font-size: 11px; line-height: 1.8; }
+    .document-card ul { padding-left: 17px; }
+    .deliverable-side { display: flex; flex-direction: column; gap: 9px; }
+    .summary-card { padding: 14px; border: 1px solid #eaede8; border-radius: 12px; background: #fbfcfa; }
+    .summary-card h3 { margin: 0 0 11px; color: #5a6258; font-size: 10px; font-weight: 600; }
+    .summary-item { display: flex; align-items: flex-start; gap: 7px; margin: 0 0 9px; color: #838980; font-size: 9px; line-height: 1.55; }
+    .summary-item:last-child { margin-bottom: 0; }
+    .summary-mark { width: 6px; height: 6px; margin-top: 4px; flex: 0 0 auto; border-radius: 50%; background: #7d997e; }
+    .summary-mark.amber { background: #d0a16a; }
+    .versions-list { position: relative; max-width: 780px; margin: 6px 0 0 9px; padding-left: 27px; border-left: 1px solid #e4e9e2; }
+    .version-entry { position: relative; padding: 0 0 25px 8px; }
+    .version-entry::before { position: absolute; top: 4px; left: -32px; width: 9px; height: 9px; border: 2px solid #9bb19b; border-radius: 50%; background: #fff; content: ""; }
+    .version-entry.latest::before { border-color: #718e73; background: #718e73; box-shadow: 0 0 0 4px #edf3ed; }
+    .version-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+    .version-name { color: #454b43; font-size: 12px; font-weight: 560; }
+    .version-time { color: #a0a49e; font-size: 9px; white-space: nowrap; }
+    .version-description { margin: 5px 0 8px; color: #8b9089; font-size: 10px; line-height: 1.6; }
+    .version-tags { display: flex; gap: 5px; }
+    .version-tag { padding: 3px 7px; border-radius: 6px; background: #f2f4f1; color: #858c83; font-size: 8px; }
+
+    .community-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 150px; gap: 9px; margin-bottom: 17px; }
+    .idea-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .idea-card { display: flex; min-height: 180px; flex-direction: column; padding: 16px; border: 1px solid #eaede8; border-radius: 13px; background: #fff; transition: border .18s, transform .18s, box-shadow .18s; }
+    .idea-card:hover { transform: translateY(-2px); border-color: #d5ded2; box-shadow: 0 9px 22px rgba(31, 41, 31, .05); }
+    .idea-card-top { display: flex; align-items: flex-start; gap: 10px; }
+    .idea-cover { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: #eff3ed; color: #738c70; }
+    .idea-card h3 { margin: 1px 0 4px; color: #40473f; font-size: 12px; font-weight: 580; }
+    .idea-author { color: #9a9f98; font-size: 9px; }
+    .idea-card p { margin: 13px 0; color: #7d837a; font-size: 10px; line-height: 1.7; }
+    .idea-tags { display: flex; gap: 5px; margin-top: auto; }
+    .idea-tag { padding: 4px 7px; border: 1px solid #edf0ec; border-radius: 6px; color: #858b83; font-size: 8px; }
+    .idea-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 13px; padding-top: 10px; border-top: 1px solid #f0f1ef; color: #9a9f98; font-size: 9px; }
+    .profile-hero { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; padding: 18px; border: 1px solid #e9ece7; border-radius: 13px; background: #fbfcfa; }
+    .profile-hero .user-avatar { width: 46px; height: 46px; font-size: 16px; }
+    .profile-name { margin: 0 0 4px; color: #343b33; font-size: 15px; font-weight: 600; }
+    .profile-note { margin: 0; color: #8f958d; font-size: 10px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 800px; }
+    .settings-card { padding: 16px; border: 1px solid #e9ece7; border-radius: 12px; background: #fff; }
+    .settings-card h3 { margin: 0 0 5px; color: #444a42; font-size: 12px; font-weight: 590; }
+    .settings-card p { margin: 0 0 13px; color: #90968e; font-size: 10px; line-height: 1.6; }
+    .settings-line { display: flex; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #f0f1ee; color: #6e756b; font-size: 10px; }
+    .settings-line select { max-width: 150px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 9px; }
+
+    .toast { position: fixed; z-index: 20; right: 25px; bottom: 24px; padding: 10px 14px; border: 1px solid #e4e8e2; border-radius: 10px; background: #fff; color: #50594f; font-size: 11px; box-shadow: 0 10px 30px rgba(28, 37, 28, .12); opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .dialog-backdrop { position: fixed; z-index: 30; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(34, 40, 33, .22); backdrop-filter: blur(5px); }
+    .dialog-backdrop.open { display: flex; }
+    .dialog { width: min(430px, 100%); padding: 21px; border: 1px solid rgba(255,255,255,.85); border-radius: 17px; background: #fff; box-shadow: 0 22px 70px rgba(24, 32, 24, .18); animation: dialog-in .18s ease-out; }
+    @keyframes dialog-in { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .dialog h2 { margin: 0 0 6px; color: #363d35; font-size: 17px; font-weight: 610; }
+    .dialog-copy { margin: 0 0 17px; color: #90968e; font-size: 11px; line-height: 1.65; }
+    .dialog-label { display: block; margin-bottom: 6px; color: #656c64; font-size: 10px; }
+    .dialog-input { width: 100%; height: 40px; margin-bottom: 15px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; font-size: 12px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 5px; }
+    .mobile-menu { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+    @media (max-width: 1100px) {
+      .sidebar { width: 215px; flex-basis: 215px; }
+      .workbench.graph-open .graph-pane { width: min(48vw, 610px); min-width: 380px; flex-basis: min(48vw, 610px); }
+      .graph-stage { transform: scale(.88); }
+      .deliverable-layout { grid-template-columns: minmax(0, 1fr) 200px; }
+    }
+    @media (max-width: 1000px) {
+      .workbench.graph-open .graph-pane { position: absolute; z-index: 4; top: 0; right: 57px; bottom: 0; width: min(510px, 48vw); min-width: 0; flex-basis: auto; box-shadow: -10px 0 26px rgba(29, 36, 29, .09); }
+      .chat-pane { min-width: 0; }
+    }
+    @media (max-width: 800px) {
+      body { min-width: 340px; }
+      .app { padding: 6px; gap: 6px; }
+      .sidebar { position: absolute; z-index: 12; top: 6px; bottom: 6px; left: 6px; width: min(280px, calc(100vw - 40px)); transform: translateX(calc(-100% - 12px)); box-shadow: 0 0 0 1px var(--line), 10px 12px 35px rgba(30,36,30,.14); transition: transform .22s; }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .main { width: 100%; }
+      .mobile-menu { display: inline-flex; }
+      .thread-head { min-height: 53px; padding: 0 9px; }
+      .chat-pane { min-width: 0; }
+      .chat-column, .composer-wrap { width: calc(100% - 30px); }
+      .workbench.graph-open .graph-pane { position: absolute; z-index: 4; top: 0; right: 50px; bottom: 0; width: min(620px, calc(100% - 51px)); min-width: 0; flex-basis: auto; box-shadow: -10px 0 26px rgba(29, 36, 29, .09); }
+      .tool-rail { width: 50px; flex-basis: 50px; }
+      .graph-stage { transform: scale(.85); }
+      .content-screen { padding: 25px 18px 30px; }
+      .deliverable-layout { grid-template-columns: 1fr; }
+      .deliverable-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .idea-grid { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .page-title-row { align-items: flex-start; }
+    }
+    @media (max-width: 520px) {
+      .thread-name { max-width: 160px; font-size: 13px; }
+      .thread-status { font-size: 10px; }
+      .thread-actions .history-action { display: none; }
+      .chat-column, .composer-wrap { width: calc(100% - 22px); }
+      .message { grid-template-columns: 26px minmax(0,1fr); gap: 8px; }
+      .avatar-ai, .avatar-user { width: 26px; height: 26px; }
+      .avatar-ai::before, .avatar-ai::after { top: 8px; }
+      .avatar-ai::before { left: 8px; } .avatar-ai::after { right: 8px; }
+      .composer-wrap { margin-bottom: 10px; }
+      .composer { padding: 10px 11px 8px; border-radius: 15px; }
+      .composer textarea { min-height: 50px; }
+      .tool-rail { width: 45px; flex-basis: 45px; padding-right: 3px; padding-left: 3px; }
+      .rail-button { width: 34px; height: 34px; }
+      .workbench.graph-open .graph-pane { right: 45px; width: calc(100% - 45px); }
+      .graph-head { padding: 0 8px; }
+      .graph-actions .zoom-control { display: none; }
+      .board-select { max-width: 75px; }
+      .graph-stage { transform: scale(.72); }
+      .page-title-row { flex-direction: column; gap: 13px; }
+      .mini-stat-row { gap: 6px; }
+      .mini-stat { padding: 10px; }
+      .mini-stat strong { font-size: 14px; }
+      .filter-row { flex-wrap: wrap; }
+      .community-toolbar { grid-template-columns: 1fr; }
+      .project-card { padding: 12px; }
+      .project-side { flex-direction: column; align-items: flex-end; gap: 3px; }
+      .deliverable-side { grid-template-columns: 1fr; }
+      .graph-legend { gap: 8px; padding-left: 10px; font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+      <div class="brand-row">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>IdeaMind<span class="brand-caption">创意慢慢成形</span></span></div>
+        <button class="icon-button" type="button" data-action="search" aria-label="搜索创意" data-icon="search"></button>
+      </div>
+
+      <button class="new-idea" type="button" data-action="new-idea"><span class="plus icon" data-icon="plus"></span><span>新建创意</span><span class="nav-count">⌘ N</span></button>
+
+      <div class="side-label">工作区</div>
+      <nav class="side-nav">
+        <button class="nav-item active" type="button" data-page="workspace"><span class="icon" data-icon="chat"></span><span>探索工作台</span></button>
+        <button class="nav-item" type="button" data-page="library"><span class="icon" data-icon="layers"></span><span>创意库</span><span class="nav-count">6</span></button>
+        <button class="nav-item" type="button" data-page="deliverable"><span class="icon" data-icon="file"></span><span>方案与交付</span></button>
+        <button class="nav-item" type="button" data-page="versions"><span class="icon" data-icon="history"></span><span>版本历史</span></button>
+        <button class="nav-item" type="button" data-page="community"><span class="icon" data-icon="spark"></span><span>点子社区</span></button>
+      </nav>
+
+      <div class="side-divider"></div>
+      <div class="side-label recent-label"><span>最近创意</span><button class="icon-button" style="width:25px;height:25px" data-page="library" aria-label="查看全部创意" data-icon="arrow"></button></div>
+      <div class="side-nav" id="recentProjects">
+        <button class="recent-item current" type="button" data-project="医学问答助手"><span class="recent-icon">问</span><span class="recent-name">医学问答助手</span><span class="recent-time">刚刚</span></button>
+        <button class="recent-item" type="button" data-project="校园失物互助"><span class="recent-icon">拾</span><span class="recent-name">校园失物互助</span><span class="recent-time">昨天</span></button>
+        <button class="recent-item" type="button" data-project="社区植物地图"><span class="recent-icon">叶</span><span class="recent-name">社区植物地图</span><span class="recent-time">周一</span></button>
+        <button class="recent-item" type="button" data-project="轻量读书搭子"><span class="recent-icon">读</span><span class="recent-name">轻量读书搭子</span><span class="recent-time">12月 18日</span></button>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+      <div class="model-card">
+        <div class="model-mark icon" data-icon="spark"></div>
+        <div class="model-copy"><div class="model-title">AI 探索助手</div><div class="model-subtitle"><span class="online-dot"></span>演示模式 · 可随时继续</div></div>
+        <button class="icon-button" style="width:28px;height:28px" type="button" data-page="settings" aria-label="模型设置" data-icon="settings"></button>
+      </div>
+      <button class="user-card" type="button" data-page="profile">
+        <span class="user-avatar">远</span>
+        <span class="user-meta"><span class="user-name">我的空间</span><span class="user-plan">私人创意工作区</span></span>
+        <span class="icon" style="color:#a0a59e" data-icon="more"></span>
+      </button>
+    </aside>
+
+    <main class="main" id="main">
+      <section class="screen active" id="screen-workspace" aria-label="探索工作台">
+        <div class="workbench" id="workbench">
+          <section class="chat-pane" aria-label="创意对话">
+            <header class="thread-head">
+              <div class="thread-title">
+                <button class="icon-button mobile-menu" type="button" data-action="mobile-menu" aria-label="打开导航" data-icon="menu"></button>
+                <span class="thread-name" id="threadTitle">医学问答助手</span>
+                <span class="thread-status"><span class="online-dot"></span>探索中</span>
+              </div>
+              <div class="thread-actions">
+                <button class="icon-button history-action" type="button" data-page="versions" aria-label="查看版本历史" title="版本历史" data-icon="history"></button>
+                <button class="icon-button" type="button" data-page="deliverable" aria-label="打开方案" title="方案与交付" data-icon="file"></button>
+                <button class="icon-button" type="button" data-action="thread-menu" aria-label="更多操作" title="更多操作" data-icon="more"></button>
+              </div>
+            </header>
+
+            <div class="thread-scroll" id="threadScroll">
+              <div class="chat-column" id="chatMessages">
+                <div class="date-mark">对话已整理为当前理解</div>
+                <div class="message assistant">
+                  <span class="avatar-ai" aria-hidden="true"></span>
+                  <div class="message-body">
+                    <div class="message-label">小意 <span class="ai-badge">AI</span></div>
+                    <div class="message-copy">我们先从你提到的「医学问答助手」开始，不急着补齐所有功能。现在最想解决的，是大家不知道该向谁咨询，还是看到了医学信息却很难判断？</div>
+                    <button class="thinking-link" type="button" data-action="thinking">展开依据 <span aria-hidden="true">›</span></button>
+                    <div class="thinking-box" hidden>你提到想让普通人“更容易得到靠谱解释”。我先把“医学问答”作为初步方向保留，服务对象和回答边界仍在探索。</div>
+                  </div>
+                </div>
+                <div class="message user">
+                  <span class="avatar-user icon" data-icon="person" aria-hidden="true"></span>
+                  <div class="message-body"><div class="message-label">我</div><div class="message-copy">我希望普通人在不舒服的时候，先能找到好理解的健康信息。</div></div>
+                </div>
+                <div class="day-line">今天</div>
+                <div class="message assistant">
+                  <span class="avatar-ai" aria-hidden="true"></span>
+                  <div class="message-body">
+                    <div class="message-label">小意 <span class="ai-badge">AI</span></div>
+                    <div class="message-copy">听起来重点是把健康信息讲清楚，并帮助用户知道接下来可以了解什么。下面几种理解，哪一个更接近你脑海里的感觉？</div>
+                    <div class="question-card">
+                      <div class="question-heading">选择一个方向，也可以选“还不确定”</div>
+                      <div class="choice-list">
+                        <button class="choice" type="button" data-choice="日常健康知识，表达简单容易懂">日常知识，更好读懂</button>
+                        <button class="choice" type="button" data-choice="根据症状提供就医信息与科普解释">结合症状，解释就医信息</button>
+                        <button class="choice" type="button" data-choice="我还不确定具体形态，想再聊聊">我还不确定</button>
+                      </div>
+                    </div>
+                    <div class="message-meta">未确认 · 你的反馈只用于继续探索</div>
+                  </div>
+                </div>
+                <div class="chat-flex-space"></div>
+              </div>
+            </div>
+
+            <footer class="composer-wrap">
+              <button class="scroll-latest" type="button" id="scrollLatest" aria-label="回到对话末尾" data-icon="down"></button>
+              <form class="composer" id="chatForm">
+                <label class="sr-only" for="chatInput">继续描述你的想法</label>
+                <textarea id="chatInput" rows="2" maxlength="1600" placeholder="想到什么就说什么，暂时不确定也没关系…"></textarea>
+                <div class="composer-bottom">
+                  <div class="composer-tools">
+                    <button class="composer-tool" type="button" data-action="attach" title="添加资料" aria-label="添加资料"><span class="icon" data-icon="plus"></span></button>
+                    <span class="mode-chip"><span class="online-dot"></span>当前创意</span>
+                    <button class="composer-tool" type="button" data-action="source" title="资料与依据"><span class="icon" data-icon="cloud"></span><span>依据</span></button>
+                  </div>
+                  <div class="composer-submit">
+                    <span class="mode-chip">自由探索 <span class="icon" style="width:13px;height:13px" data-icon="chevron"></span></span>
+                    <button class="send-button" type="submit" aria-label="发送" data-icon="send"></button>
+                  </div>
+                </div>
+              </form>
+              <p class="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+            </footer>
+          </section>
+
+          <aside class="tool-rail" aria-label="创意工具">
+            <button class="rail-button" type="button" data-action="toggle-map" data-tooltip="心智图谱" aria-label="展开或收起心智图谱" aria-expanded="false" data-icon="map"></button>
+            <button class="rail-button" type="button" data-page="deliverable" data-tooltip="方案与交付" aria-label="方案与交付" data-icon="file"></button>
+            <button class="rail-button" type="button" data-page="versions" data-tooltip="版本历史" aria-label="版本历史" data-icon="history"></button>
+            <span class="rail-rule"></span>
+            <button class="rail-button" type="button" data-page="settings" data-tooltip="工作区设置" aria-label="工作区设置" data-icon="settings"></button>
+            <span class="rail-bottom"></span>
+            <button class="rail-button" type="button" data-action="help" data-tooltip="使用提示" aria-label="使用提示" data-icon="help"></button>
+          </aside>
+
+          <section class="graph-pane" id="graphPane" aria-label="心智图谱面板" aria-hidden="true">
+            <header class="graph-head">
+              <div class="graph-title"><span class="icon" style="color:#728b73" data-icon="map"></span><strong>理解图谱</strong></div>
+              <div class="graph-tabs" role="tablist" aria-label="理解视图">
+                <button class="graph-tab active" type="button" role="tab" aria-selected="true" data-graph-view="map"><span class="icon" style="width:14px;height:14px" data-icon="map"></span>图谱</button>
+                <button class="graph-tab" type="button" role="tab" aria-selected="false" data-graph-view="chain"><span class="icon" style="width:14px;height:14px" data-icon="chain"></span>链路</button>
+              </div>
+              <div class="graph-actions">
+                <div class="zoom-control" style="display:flex;align-items:center">
+                  <button class="icon-button" type="button" data-action="zoom-out" aria-label="缩小图谱" data-icon="minus"></button>
+                  <span class="zoom-label" id="zoomLabel">100%</span>
+                  <button class="icon-button" type="button" data-action="zoom-in" aria-label="放大图谱" data-icon="plus"></button>
+                </div>
+                <button class="icon-button" type="button" data-action="export" aria-label="导出图谱数据" title="导出图谱" data-icon="download"></button>
+                <button class="icon-button" type="button" data-action="toggle-map" aria-label="收起图谱" title="收起图谱" data-icon="close"></button>
+              </div>
+            </header>
+            <div class="graph-content">
+              <div class="graph-legend"><span class="legend-item"><i class="legend-dot"></i>已确认</span><span class="legend-item"><i class="legend-dot guess"></i>AI 猜测</span><span class="legend-item"><i class="legend-dot pending"></i>待确认</span></div>
+              <div class="graph-viewport" id="graphViewport">
+                <div class="graph-stage-wrap" id="graphStageWrap">
+                  <div class="graph-stage" id="graphStage">
+                    <svg class="graph-edges" viewBox="0 0 680 540" aria-hidden="true">
+                      <path d="M 264 267 C 227 267 244 110 209 110"></path>
+                      <path d="M 264 270 C 220 270 246 423 209 423"></path>
+                      <path d="M 416 267 C 451 267 434 110 471 110"></path>
+                      <path class="guess" d="M 416 270 C 458 270 434 423 471 423"></path>
+                    </svg>
+                    <button class="graph-node top-left" type="button" data-node="人群">
+                      <span class="graph-node-title">普通人 / 非专业用户</span><span class="graph-node-meta"><i class="graph-node-status"></i>对话中提及 · 已确认</span>
+                    </button>
+                    <button class="graph-node bottom-left" type="button" data-node="目标">
+                      <span class="graph-node-title">更容易找到好理解的健康信息</span><span class="graph-node-meta"><i class="graph-node-status"></i>用户原话 · 已确认</span>
+                    </button>
+                    <button class="graph-node root" type="button" data-node="核心念头">
+                      <span class="graph-node-title">医学问答助手</span><span class="graph-node-meta"><i class="graph-node-status guess"></i>核心方向 · 探索中</span>
+                    </button>
+                    <button class="graph-node top-right" type="button" data-node="回答方式">
+                      <span class="graph-node-title">用浅显语言解释健康信息</span><span class="graph-node-meta"><i class="graph-node-status pending"></i>等待确认 · AI 猜测</span>
+                    </button>
+                    <button class="graph-node bottom-right" type="button" data-node="边界">
+                      <span class="graph-node-title">不替代医生诊断</span><span class="graph-node-meta"><i class="graph-node-status guess"></i>方案边界 · AI 猜测</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="graph-chain" id="graphChain">
+                <p class="chain-note"><span class="icon" data-icon="info"></span>按逻辑关系整理创意内容。点击节点查看它在对话中的来源。</p>
+                <div class="chain-band"><div class="chain-band-title">01 · 基础</div>
+                  <div class="chain-card"><i class="chain-dot"></i><div class="chain-copy"><strong>让普通人更容易理解健康信息</strong><small>目标 · 已确认</small></div><span class="icon" style="color:#9aa098" data-icon="grip"></span></div>
+                </div>
+                <div class="chain-band"><div class="chain-band-title">02 · 能力</div>
+                  <div class="chain-card"><i class="chain-dot"></i><div class="chain-copy"><strong>提供面向非专业用户的医学问答</strong><small>用户群 · 已确认</small></div><span class="icon" style="color:#9aa098" data-icon="grip"></span></div>
+                  <div class="chain-card"><i class="chain-dot guess"></i><div class="chain-copy"><strong>以容易理解的方式解释常见健康信息</strong><small>回答方式 · AI 猜测</small></div><span class="icon" style="color:#9aa098" data-icon="grip"></span></div>
+                </div>
+                <div class="chain-band"><div class="chain-band-title">03 · 交付与边界</div>
+                  <div class="chain-card"><i class="chain-dot guess"></i><div class="chain-copy"><strong>明确健康科普与诊断建议的边界</strong><small>安全边界 · 待确认</small></div><span class="icon" style="color:#9aa098" data-icon="grip"></span></div>
+                </div>
+              </div>
+              <div class="node-detail" id="nodeDetail" aria-live="polite">
+                <span class="node-detail-icon icon" data-icon="quote"></span><div class="node-detail-copy"><div class="node-detail-title" id="nodeDetailTitle">来源与状态</div><div class="node-detail-text" id="nodeDetailText">点击任一图谱节点，查看用户原话、AI 推断和对应对话。</div></div>
+                <button class="icon-button" type="button" data-action="source" aria-label="查看全部对话来源" data-icon="arrow"></button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-library" aria-label="创意库">
+        <div class="page-topline"><span>IDEAS</span><span>·</span><span>我的工作区</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">创意库</h1><p class="page-subtitle">每个想法都有自己的空间，可以从任何一句话开始。</p></div><button class="primary-button" type="button" data-action="new-idea"><span class="icon" data-icon="plus"></span>新建创意</button></div>
+        <div class="mini-stat-row"><div class="mini-stat"><strong>06</strong><span>全部创意</span></div><div class="mini-stat"><strong>02</strong><span>正在探索</span></div><div class="mini-stat"><strong>01</strong><span>已有方案</span></div></div>
+        <div class="filter-row"><button class="filter-pill active" type="button" data-filter="all">全部</button><button class="filter-pill" type="button" data-filter="exploring">探索中</button><button class="filter-pill" type="button" data-filter="ready">已整理</button><span style="flex:1"></span><label class="search-line" style="width:min(290px,45vw)"><span class="icon" data-icon="search"></span><input id="librarySearch" placeholder="搜索创意" aria-label="搜索创意"></label></div>
+        <div class="project-list" id="projectList">
+          <article class="project-card" data-status="exploring" data-title="医学问答助手"><div class="project-main"><span class="project-symbol icon" data-icon="spark"></span><div class="project-copy"><h2 class="project-title">医学问答助手</h2><p class="project-summary">面向普通人的健康信息解释与问答体验</p><span class="project-state pending">探索中 · 2 项待确认</span></div></div><div class="project-side"><span>刚刚更新</span><button class="icon-button" data-project="医学问答助手" aria-label="打开医学问答助手" data-icon="arrow"></button></div></article>
+          <article class="project-card" data-status="exploring" data-title="校园失物互助"><div class="project-main"><span class="project-symbol icon" data-icon="layers"></span><div class="project-copy"><h2 class="project-title">校园失物互助</h2><p class="project-summary">让发布、认领和物品交还变得更轻松</p><span class="project-state">已有明确方向 · 正在补充场景</span></div></div><div class="project-side"><span>昨天更新</span><button class="icon-button" data-project="校园失物互助" aria-label="打开校园失物互助" data-icon="arrow"></button></div></article>
+          <article class="project-card" data-status="ready" data-title="社区植物地图"><div class="project-main"><span class="project-symbol icon" data-icon="leaf"></span><div class="project-copy"><h2 class="project-title">社区植物地图</h2><p class="project-summary">记录附近植物，让散步多一点发现</p><span class="project-state">方案已生成</span></div></div><div class="project-side"><span>周一更新</span><button class="icon-button" data-project="社区植物地图" aria-label="打开社区植物地图" data-icon="arrow"></button></div></article>
+          <article class="project-card" data-status="ready" data-title="轻量读书搭子"><div class="project-main"><span class="project-symbol icon" data-icon="book"></span><div class="project-copy"><h2 class="project-title">轻量读书搭子</h2><p class="project-summary">从每天几分钟开始，重新找回阅读节奏</p><span class="project-state">已确认当前理解</span></div></div><div class="project-side"><span>12月 18日</span><button class="icon-button" data-project="轻量读书搭子" aria-label="打开轻量读书搭子" data-icon="arrow"></button></div></article>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-deliverable" aria-label="方案与交付">
+        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回探索</button><span>·</span><span>医学问答助手</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">当前方案</h1><p class="page-subtitle">基于目前已确认的想法整理，未决定的内容单独保留。</p></div><div style="display:flex;gap:7px"><button class="quiet-button" type="button" data-action="export"><span class="icon" data-icon="download"></span>导出</button><button class="primary-button" type="button" data-action="toast" data-message="已根据当前理解更新预览"><span class="icon" data-icon="refresh"></span>更新预览</button></div></div>
+        <div class="deliverable-layout">
+          <article class="document-card">
+            <div class="document-meta"><span>方案草稿 · 当前理解 v03</span><span>最后整理于 今天</span></div>
+            <div class="doc-eyebrow">Idea brief</div><h2>医学问答助手</h2>
+            <p class="doc-lead">为希望更容易了解健康信息的普通用户，提供清楚、易懂的医学问答与信息解释体验。</p>
+            <h3>01 · 想解决的问题</h3><p>用户在身体不适或看到健康相关信息时，常常不知道该如何理解，也不确定下一步应该关注什么。这个创意希望降低获取基础健康信息的门槛。</p>
+            <h3>02 · 当前方向</h3><ul><li>首先服务于没有医学专业背景的普通人。</li><li>围绕用户问题提供好理解的健康信息。</li><li>结合具体需求，继续探索适合的提问与回答方式。</li></ul>
+            <h3>03 · 下一步需要厘清</h3><p>第一批使用场景、回答内容的边界，以及何时引导用户寻求专业医疗帮助，仍需通过后续对话确认。</p>
+          </article>
+          <aside class="deliverable-side"><div class="summary-card"><h3>当前理解</h3><p class="summary-item"><i class="summary-mark"></i><span>目标是让健康信息更容易读懂。</span></p><p class="summary-item"><i class="summary-mark"></i><span>核心用户是普通人和非专业用户。</span></p></div><div class="summary-card"><h3>尚待确认 · 2</h3><p class="summary-item"><i class="summary-mark amber"></i><span>更侧重科普解释还是个性化问答。</span></p><p class="summary-item"><i class="summary-mark amber"></i><span>如何展示医疗建议与专业诊断的边界。</span></p></div><button class="quiet-button" type="button" data-page="versions"><span class="icon" data-icon="history"></span>查看版本历史</button><button class="quiet-button" type="button" data-action="toggle-map"><span class="icon" data-icon="map"></span>在图谱中查看</button></aside>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-versions" aria-label="版本历史">
+        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回探索</button><span>·</span><span>医学问答助手</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">版本历史</h1><p class="page-subtitle">理解会随对话逐步变化。你可以回看每次关键确认与调整。</p></div><button class="quiet-button" type="button" data-action="toast" data-message="已标记当前版本为重要节点"><span class="icon" data-icon="bookmark"></span>保存当前节点</button></div>
+        <div class="versions-list">
+          <article class="version-entry latest"><div class="version-row"><strong class="version-name">v03 · 形成初步用户方向</strong><span class="version-time">今天 · 14:32</span></div><p class="version-description">将“想了解健康信息的人”整理为普通用户，仍等待确认具体回答形式。</p><div class="version-tags"><span class="version-tag">当前版本</span><span class="version-tag">AI 整理</span></div></article>
+          <article class="version-entry"><div class="version-row"><strong class="version-name">v02 · 补充目标描述</strong><span class="version-time">今天 · 14:18</span></div><p class="version-description">保留用户原话，增加“希望信息更容易读懂”的已确认理解。</p><div class="version-tags"><span class="version-tag">用户确认</span><span class="version-tag">2 处变化</span></div></article>
+          <article class="version-entry"><div class="version-row"><strong class="version-name">v01 · 创建创意</strong><span class="version-time">今天 · 14:05</span></div><p class="version-description">从“想做一个医学问答助手”的初始想法开始。</p><div class="version-tags"><span class="version-tag">起始记录</span></div></article>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-community" aria-label="点子社区">
+        <div class="page-topline"><span>DISCOVER</span><span>·</span><span>点子社区</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">看看大家正在想什么</h1><p class="page-subtitle">浏览正在成形的创意，也可以把喜欢的方向带回自己的工作区。</p></div><button class="quiet-button" type="button" data-action="toast" data-message="先在工作台整理好想法，再发布到社区"><span class="icon" data-icon="plus"></span>分享一个想法</button></div>
+        <div class="community-toolbar"><label class="search-line"><span class="icon" data-icon="search"></span><input id="communitySearch" placeholder="搜索点子、主题或作者" aria-label="搜索社区点子"></label><button class="quiet-button" type="button" data-action="sort"><span class="icon" data-icon="filter"></span><span id="sortLabel">最近更新</span></button></div>
+        <div class="filter-row" style="margin-bottom:15px"><button class="filter-pill active" type="button" data-topic="全部">全部</button><button class="filter-pill" type="button" data-topic="生活">生活灵感</button><button class="filter-pill" type="button" data-topic="教育">学习教育</button><button class="filter-pill" type="button" data-topic="健康">健康关怀</button></div>
+        <div class="idea-grid" id="ideaGrid">
+          <article class="idea-card" data-topic="健康" data-search="社区慢病信息互助 阿禾 健康 社区"><div class="idea-card-top"><span class="idea-cover icon" data-icon="leaf"></span><div><h3>社区慢病信息互助</h3><span class="idea-author">阿禾 · 更新于 2 小时前</span></div></div><p>让居民更容易找到可信的日常管理资料，也知道什么时候需要向医生进一步咨询。</p><div class="idea-tags"><span class="idea-tag">健康关怀</span><span class="idea-tag">社区</span></div><div class="idea-card-footer"><span>已整理为方案</span><button class="quiet-button" style="min-height:27px;padding:0 8px" type="button" data-action="toast" data-message="已将这个想法保存到收藏">☆ 收藏</button></div></article>
+          <article class="idea-card" data-topic="教育" data-search="一起复习的小组 夏禾 学习 教育"><div class="idea-card-top"><span class="idea-cover icon" data-icon="book"></span><div><h3>一起复习的小组</h3><span class="idea-author">夏禾 · 更新于 昨天</span></div></div><p>给独自学习的人一个小小的同伴感，从每周一次的短复盘开始。</p><div class="idea-tags"><span class="idea-tag">学习教育</span><span class="idea-tag">陪伴</span></div><div class="idea-card-footer"><span>探索中 · 3 项待确认</span><button class="quiet-button" style="min-height:27px;padding:0 8px" type="button" data-action="fork" data-name="一起复习的小组">＋ Fork</button></div></article>
+          <article class="idea-card" data-topic="生活" data-search="楼下植物散步地图 林间 生活 记录"><div class="idea-card-top"><span class="idea-cover icon" data-icon="map"></span><div><h3>楼下植物散步地图</h3><span class="idea-author">林间 · 更新于 周一</span></div></div><p>把散步时遇到的植物和附近的小故事放在一起，让日常路线多一点发现。</p><div class="idea-tags"><span class="idea-tag">生活灵感</span><span class="idea-tag">城市</span></div><div class="idea-card-footer"><span>已确认当前理解</span><button class="quiet-button" style="min-height:27px;padding:0 8px" type="button" data-action="fork" data-name="楼下植物散步地图">＋ Fork</button></div></article>
+          <article class="idea-card" data-topic="生活" data-search="晚餐灵感小卡片 宋宁 做饭 生活"><div class="idea-card-top"><span class="idea-cover icon" data-icon="spark"></span><div><h3>晚餐灵感小卡片</h3><span class="idea-author">宋宁 · 更新于 周日</span></div></div><p>把冰箱里现有的食材变成不费力的晚餐建议，重点是轻松开始做饭。</p><div class="idea-tags"><span class="idea-tag">生活灵感</span><span class="idea-tag">轻量工具</span></div><div class="idea-card-footer"><span>探索中</span><button class="quiet-button" style="min-height:27px;padding:0 8px" type="button" data-action="fork" data-name="晚餐灵感小卡片">＋ Fork</button></div></article>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-profile" aria-label="个人中心">
+        <div class="page-topline"><span>MY SPACE</span><span>·</span><span>个人空间</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">我的空间</h1><p class="page-subtitle">管理自己的创意、收藏和从社区带回的灵感。</p></div><button class="quiet-button" type="button" data-page="settings"><span class="icon" data-icon="settings"></span>设置</button></div>
+        <div class="profile-hero"><span class="user-avatar">远</span><div style="flex:1"><h2 class="profile-name">陈远航</h2><p class="profile-note">在把模糊的想法慢慢整理成清晰的方向。</p></div><button class="quiet-button" type="button" data-action="toast" data-message="个人介绍已进入编辑模式">编辑资料</button></div>
+        <div class="mini-stat-row"><div class="mini-stat"><strong>06</strong><span>我的创意</span></div><div class="mini-stat"><strong>03</strong><span>已收藏</span></div><div class="mini-stat"><strong>02</strong><span>Fork 灵感</span></div></div>
+        <div class="page-title-row" style="align-items:center;margin-top:4px;margin-bottom:15px"><div><h2 style="margin:0;color:#444a42;font-size:14px;font-weight:590">最近整理</h2></div><button class="quiet-button" type="button" data-page="library">查看全部 <span class="icon" data-icon="arrow"></span></button></div>
+        <div class="project-list">
+          <article class="project-card" data-project="医学问答助手"><div class="project-main"><span class="project-symbol icon" data-icon="spark"></span><div class="project-copy"><h3 class="project-title">医学问答助手</h3><p class="project-summary">希望普通人更容易找到好理解的健康信息</p><span class="project-state pending">探索中</span></div></div><div class="project-side"><span>刚刚</span><button class="icon-button" data-project="医学问答助手" aria-label="打开医学问答助手" data-icon="arrow"></button></div></article>
+          <article class="project-card" data-project="校园失物互助"><div class="project-main"><span class="project-symbol icon" data-icon="layers"></span><div class="project-copy"><h3 class="project-title">校园失物互助</h3><p class="project-summary">让丢失的物品更容易回到主人身边</p><span class="project-state">正在补充场景</span></div></div><div class="project-side"><span>昨天</span><button class="icon-button" data-project="校园失物互助" aria-label="打开校园失物互助" data-icon="arrow"></button></div></article>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-settings" aria-label="设置">
+        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回工作台</button><span>·</span><span>设置</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">工作区设置</h1><p class="page-subtitle">调整演示偏好与工作区显示方式。</p></div></div>
+        <div class="settings-grid">
+          <section class="settings-card"><h3>AI 探索</h3><p>调整对话里问题的节奏与表达方式。</p><div class="settings-line"><span>对话语气</span><select aria-label="对话语气"><option>温和直接</option><option>简洁清晰</option><option>开放引导</option></select></div><div class="settings-line"><span>创意探索风格</span><select aria-label="创意探索风格"><option>先理解再补充</option><option>开放发散</option><option>偏结构化</option></select></div></section>
+          <section class="settings-card"><h3>图谱显示</h3><p>选择工作台打开时呈现的理解视图。</p><div class="settings-line"><span>默认视图</span><select aria-label="图谱默认视图"><option>心智图谱</option><option>逻辑链路</option></select></div><div class="settings-line"><span>节点来源标记</span><span style="color:#708d73">已开启</span></div></section>
+          <section class="settings-card"><h3>模型连接</h3><p>当前为展示模式。生产项目的真实模型配置不在此预览页操作。</p><div class="settings-line"><span>演示状态</span><span style="color:#708d73"><span class="online-dot"></span>已就绪</span></div><div class="settings-line"><span>连接测试</span><button class="quiet-button" style="min-height:26px;padding:0 8px" type="button" data-action="toast" data-message="展示模式已就绪">查看</button></div></section>
+          <section class="settings-card"><h3>隐私与分享</h3><p>创意默认留在个人工作区，公开前可以检查展示内容。</p><div class="settings-line"><span>默认可见范围</span><select aria-label="默认可见范围"><option>仅自己可见</option><option>分享链接可见</option><option>公开到社区</option></select></div><div class="settings-line"><span>分享前检查</span><span style="color:#708d73">已开启</span></div></section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="dialog-backdrop" id="newIdeaDialog" role="dialog" aria-modal="true" aria-labelledby="newIdeaTitle">
+    <form class="dialog" id="newIdeaForm">
+      <h2 id="newIdeaTitle">从一个念头开始</h2><p class="dialog-copy">先写下一个临时标题，之后还可以在对话里慢慢调整。</p>
+      <label class="dialog-label" for="newIdeaName">创意名称</label><input class="dialog-input" id="newIdeaName" maxlength="48" placeholder="例如：让邻里更容易互相帮忙" autocomplete="off">
+      <label class="dialog-label" for="newIdeaFirst">此刻最想聊的事（可选）</label><input class="dialog-input" id="newIdeaFirst" maxlength="120" placeholder="说一句你现在的想法">
+      <div class="dialog-actions"><button class="quiet-button" type="button" data-action="close-dialog">稍后再说</button><button class="primary-button" type="submit">进入工作台 <span class="icon" data-icon="arrow"></span></button></div>
+    </form>
+  </div>
+
+  <script>
+    const iconPaths = {
+      search: '<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.3 4.3"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      back: '<path d="m15 18-6-6 6-6M9 12h10"/>',
+      chat: '<path d="M20 11.4a7.9 7.9 0 0 1-8 7.6 8.6 8.6 0 0 1-3.5-.7L4 20l1.1-3.2A7.2 7.2 0 0 1 4 12a7.9 7.9 0 0 1 8-7 7.9 7.9 0 0 1 8 6.4Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+      layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+      file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h8"/>',
+      history: '<path d="M3.3 11A9 9 0 1 1 5 17.5"/><path d="M3 5v6h6M12 7v5l3 2"/>',
+      settings: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 13.5 1.1 1.8-1.7 2.9-2.1-.2a7.4 7.4 0 0 1-1.7 1l-.9 1.9h-3.4l-.9-1.9a7.4 7.4 0 0 1-1.7-1l-2.1.2-1.7-2.9 1.1-1.8a7.2 7.2 0 0 1 0-2l-1.1-1.8L6 6.8l2.1.2a7.4 7.4 0 0 1 1.7-1l.9-1.9h3.4l.9 1.9a7.4 7.4 0 0 1 1.7 1l2.1-.2 1.7 2.9-1.1 1.8a7.2 7.2 0 0 1 0 2Z"/>',
+      more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+      person: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+      map: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>',
+      chain: '<path d="m9.5 14.5 5-5m-6 7-1 1a3.5 3.5 0 1 1-5-5l4-4a3.5 3.5 0 0 1 5 0m1 7a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 1 0-5-5l-1 1"/>',
+      minus: '<path d="M5 12h14"/>',
+      close: '<path d="m6 6 12 12M18 6 6 18"/>',
+      download: '<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/>',
+      cloud: '<path d="M7.5 18.5a5.5 5.5 0 1 1 1-10.9 7 7 0 0 1 13 3.2 4 4 0 0 1-1.5 7.7Z"/>',
+      chevron: '<path d="m7 10 5 5 5-5"/>',
+      send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+      down: '<path d="m6 10 6 6 6-6"/>',
+      spark: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1 2.5 2 1-2 1-1 2.5-1-2.5-2-1 2-1 1-2.5Z"/>',
+      leaf: '<path d="M20 4c-8 0-14 3.2-14 9a6 6 0 0 0 6 6c5.8 0 8-7 8-15Z"/><path d="M5 21c2.5-5.5 6.8-9 12-12"/>',
+      book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5Zm0 0v12M8 7h8M8 11h7"/>',
+      menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+      filter: '<path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/>',
+      bookmark: '<path d="M6 4h12v17l-6-4-6 4Z"/>',
+      refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.8 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.2-3"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+      grip: '<circle cx="9" cy="6" r=".8"/><circle cx="15" cy="6" r=".8"/><circle cx="9" cy="12" r=".8"/><circle cx="15" cy="12" r=".8"/><circle cx="9" cy="18" r=".8"/><circle cx="15" cy="18" r=".8"/>',
+      quote: '<path d="M10 11H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5v7Zm11 0h-5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5v7ZM3 11v2a5 5 0 0 0 5 5m8-7v2a5 5 0 0 0 5 5"/>',
+      help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.7m0 3h.01"/>'
+    };
+    document.querySelectorAll('[data-icon]').forEach(element => {
+      const path = iconPaths[element.dataset.icon];
+      if (path) element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+    });
+
+    const workbench = document.getElementById('workbench');
+    const graphPane = document.getElementById('graphPane');
+    const graphStage = document.getElementById('graphStage');
+    const graphViewport = document.getElementById('graphViewport');
+    const chatInput = document.getElementById('chatInput');
+    const chatMessages = document.getElementById('chatMessages');
+    const threadScroll = document.getElementById('threadScroll');
+    const toastElement = document.getElementById('toast');
+    let toastTimer;
+    let graphZoom = 100;
+    let currentPage = 'workspace';
+    let activeTopic = '全部';
+
+    function showToast(message) {
+      toastElement.textContent = message;
+      toastElement.classList.add('show');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toastElement.classList.remove('show'), 2400);
+    }
+
+    function setPage(page) {
+      const validPages = ['workspace', 'library', 'deliverable', 'versions', 'community', 'profile', 'settings'];
+      if (!validPages.includes(page)) return;
+      currentPage = page;
+      document.querySelectorAll('.screen').forEach(screen => screen.classList.toggle('active', screen.id === 'screen-' + page));
+      document.querySelectorAll('.nav-item[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page || (page === 'profile' && button.dataset.page === 'profile')));
+      if (page !== 'workspace') closeGraph();
+      document.getElementById('sidebar').classList.remove('mobile-open');
+      if (page === 'workspace') window.setTimeout(() => chatInput.focus({ preventScroll: true }), 140);
+    }
+
+    function toggleGraph(force) {
+      const open = typeof force === 'boolean' ? force : !workbench.classList.contains('graph-open');
+      workbench.classList.toggle('graph-open', open);
+      const railButton = document.querySelector('[data-action="toggle-map"]');
+      railButton.classList.toggle('active', open);
+      railButton.setAttribute('aria-expanded', String(open));
+      graphPane.setAttribute('aria-hidden', String(!open));
+      if (open) {
+        requestAnimationFrame(() => {
+          const stage = graphStage.getBoundingClientRect();
+          const viewport = graphViewport.getBoundingClientRect();
+          if (stage.width > viewport.width - 32) graphViewport.scrollLeft = Math.max(0, (stage.width - viewport.width) / 2);
+        });
+      }
+    }
+
+    function closeGraph() { toggleGraph(false); }
+    function setGraphView(view) {
+      document.querySelectorAll('[data-graph-view]').forEach(tab => {
+        const active = tab.dataset.graphView === view;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+      });
+      graphViewport.hidden = view !== 'map';
+      document.getElementById('graphChain').classList.toggle('active', view === 'chain');
+    }
+
+    function openNewIdea() {
+      document.getElementById('newIdeaDialog').classList.add('open');
+      window.setTimeout(() => document.getElementById('newIdeaName').focus(), 40);
+      document.getElementById('sidebar').classList.remove('mobile-open');
+    }
+
+    function addMessage(text, role) {
+      const article = document.createElement('div');
+      article.className = 'message ' + role;
+      const avatar = document.createElement('span');
+      if (role === 'user') {
+        avatar.className = 'avatar-user icon';
+        avatar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + iconPaths.person + '</svg>';
+      } else {
+        avatar.className = 'avatar-ai';
+        avatar.setAttribute('aria-hidden', 'true');
+      }
+      const body = document.createElement('div');
+      body.className = 'message-body';
+      const label = document.createElement('div');
+      label.className = 'message-label';
+      label.textContent = role === 'user' ? '我' : '小意';
+      if (role === 'assistant') {
+        const badge = document.createElement('span');
+        badge.className = 'ai-badge';
+        badge.textContent = 'AI';
+        label.appendChild(badge);
+      }
+      const copy = document.createElement('div');
+      copy.className = 'message-copy';
+      copy.textContent = text;
+      body.append(label, copy);
+      if (role === 'assistant') {
+        const meta = document.createElement('div');
+        meta.className = 'message-meta';
+        meta.textContent = '演示内容 · 想法仍可随时调整';
+        body.appendChild(meta);
+      }
+      article.append(avatar, body);
+      chatMessages.insertBefore(article, chatMessages.querySelector('.chat-flex-space'));
+      threadScroll.scrollTop = threadScroll.scrollHeight;
+    }
+
+    function sendMessage(text) {
+      const content = text.trim();
+      if (!content) return;
+      addMessage(content, 'user');
+      chatInput.value = '';
+      chatInput.style.height = '';
+      chatInput.focus();
+      window.setTimeout(() => {
+        addMessage('我记下了这部分想法。我们可以继续把它和当前的方向对照，看看哪些已经确定，哪些还值得再聊一聊。', 'assistant');
+      }, 470);
+    }
+
+    function createRecentProject(title) {
+      document.querySelectorAll('.recent-item').forEach(item => item.classList.remove('current'));
+      let item = Array.from(document.querySelectorAll('.recent-item')).find(button => button.dataset.project === title);
+      if (!item) {
+        item = document.createElement('button');
+        item.className = 'recent-item current';
+        item.type = 'button';
+        item.dataset.project = title;
+        const symbol = document.createElement('span');
+        symbol.className = 'recent-icon';
+        symbol.textContent = title.slice(0, 1);
+        const name = document.createElement('span');
+        name.className = 'recent-name';
+        name.textContent = title;
+        const time = document.createElement('span');
+        time.className = 'recent-time';
+        time.textContent = '刚刚';
+        item.append(symbol, name, time);
+        document.getElementById('recentProjects').prepend(item);
+      } else {
+        item.classList.add('current');
+      }
+      document.getElementById('threadTitle').textContent = title;
+      document.querySelectorAll('#projectList .project-card').forEach(card => {
+        const selected = card.dataset.title === title;
+        card.style.outline = selected ? '2px solid #b9cbb9' : '';
+        card.style.outlineOffset = selected ? '1px' : '';
+      });
+      setPage('workspace');
+      showToast('已打开「' + title + '」工作区');
+    }
+
+    function submitNewIdea(event) {
+      event.preventDefault();
+      const titleInput = document.getElementById('newIdeaName');
+      const title = titleInput.value.trim();
+      const firstThought = document.getElementById('newIdeaFirst').value.trim();
+      if (!title) {
+        titleInput.focus();
+        return;
+      }
+      document.querySelectorAll('.recent-item').forEach(item => item.classList.remove('current'));
+      const existing = Array.from(document.querySelectorAll('.recent-item')).find(item => item.dataset.project === title);
+      if (!existing) {
+        const card = document.createElement('article');
+        card.className = 'project-card';
+        card.dataset.status = 'exploring';
+        card.dataset.title = title;
+        card.innerHTML = '<div class="project-main"><span class="project-symbol icon" data-icon="spark"><svg viewBox="0 0 24 24" aria-hidden="true">' + iconPaths.spark + '</svg></span><div class="project-copy"><h2 class="project-title"></h2><p class="project-summary">从一句自由描述开始</p><span class="project-state pending">探索中</span></div></div><div class="project-side"><span>刚刚更新</span><button class="icon-button" type="button" aria-label="打开创意" data-icon="arrow"><svg viewBox="0 0 24 24" aria-hidden="true">' + iconPaths.arrow + '</svg></button></div>';
+        card.querySelector('.project-title').textContent = title;
+        card.querySelector('.icon-button').dataset.project = title;
+        document.getElementById('projectList').prepend(card);
+        const recent = document.createElement('button');
+        recent.className = 'recent-item current';
+        recent.type = 'button';
+        recent.dataset.project = title;
+        recent.innerHTML = '<span class="recent-icon"></span><span class="recent-name"></span><span class="recent-time">刚刚</span>';
+        recent.querySelector('.recent-icon').textContent = title.slice(0, 1);
+        recent.querySelector('.recent-name').textContent = title;
+        document.getElementById('recentProjects').prepend(recent);
+      }
+      document.getElementById('threadTitle').textContent = title;
+      document.getElementById('newIdeaDialog').classList.remove('open');
+      document.getElementById('newIdeaForm').reset();
+      setPage('workspace');
+      if (firstThought) {
+        sendMessage(firstThought);
+      } else {
+        showToast('已创建「' + title + '」，从一个念头开始吧');
+      }
+    }
+
+    function filterLibrary() {
+      const query = document.getElementById('librarySearch').value.trim().toLowerCase();
+      const filter = document.querySelector('.filter-pill.active[data-filter]')?.dataset.filter || 'all';
+      document.querySelectorAll('#projectList .project-card').forEach(card => {
+        const matchesQuery = card.dataset.title.toLowerCase().includes(query) || card.textContent.toLowerCase().includes(query);
+        const matchesStatus = filter === 'all' || (filter === 'ready' ? card.dataset.status === 'ready' : card.dataset.status !== 'ready');
+        card.hidden = !(matchesQuery && matchesStatus);
+      });
+    }
+
+    function filterCommunity() {
+      const query = document.getElementById('communitySearch').value.trim().toLowerCase();
+      document.querySelectorAll('#ideaGrid .idea-card').forEach(card => {
+        const matchesQuery = card.dataset.search.toLowerCase().includes(query);
+        const matchesTopic = activeTopic === '全部' || card.dataset.topic === activeTopic;
+        card.hidden = !(matchesQuery && matchesTopic);
+      });
+    }
+
+    document.addEventListener('click', event => {
+      const pageButton = event.target.closest('[data-page]');
+      if (pageButton) {
+        setPage(pageButton.dataset.page);
+        return;
+      }
+
+      const projectButton = event.target.closest('[data-project]');
+      if (projectButton) {
+        createRecentProject(projectButton.dataset.project);
+        return;
+      }
+
+      const choice = event.target.closest('[data-choice]');
+      if (choice) {
+        document.querySelectorAll('.choice').forEach(item => item.classList.remove('selected'));
+        choice.classList.add('selected');
+        sendMessage(choice.dataset.choice);
+        return;
+      }
+
+      const graphTab = event.target.closest('[data-graph-view]');
+      if (graphTab) {
+        setGraphView(graphTab.dataset.graphView);
+        return;
+      }
+
+      const node = event.target.closest('[data-node]');
+      if (node) {
+        document.querySelectorAll('.graph-node').forEach(item => item.classList.toggle('selected', item === node));
+        document.getElementById('nodeDetailTitle').textContent = node.dataset.node + ' · 对话来源';
+        document.getElementById('nodeDetailText').textContent = node.dataset.node === '目标'
+          ? '来自你的原话：“我希望普通人在不舒服的时候，先能找到好理解的健康信息。” · 已确认'
+          : '来自当前探索内容。这里会保留原话与 AI 推断的区别，并允许随时重新确认。';
+        return;
+      }
+
+      const topic = event.target.closest('[data-topic]');
+      if (topic && topic.matches('button')) {
+        activeTopic = topic.dataset.topic;
+        document.querySelectorAll('[data-topic].filter-pill').forEach(item => item.classList.toggle('active', item === topic));
+        filterCommunity();
+        return;
+      }
+
+      const actionButton = event.target.closest('[data-action]');
+      if (!actionButton) return;
+      const action = actionButton.dataset.action;
+      if (action === 'toggle-map') {
+        if (currentPage !== 'workspace') {
+          setPage('workspace');
+          toggleGraph(true);
+        } else {
+          toggleGraph();
+        }
+      }
+      if (action === 'search') {
+        setPage('library');
+        window.setTimeout(() => document.getElementById('librarySearch').focus(), 40);
+      }
+      if (action === 'new-idea') openNewIdea();
+      if (action === 'close-dialog') document.getElementById('newIdeaDialog').classList.remove('open');
+      if (action === 'mobile-menu') document.getElementById('sidebar').classList.toggle('mobile-open');
+      if (action === 'thinking') {
+        const box = actionButton.nextElementSibling;
+        box.hidden = !box.hidden;
+        actionButton.firstChild.textContent = box.hidden ? '展开依据 ' : '收起依据 ';
+      }
+      if (action === 'zoom-in' || action === 'zoom-out') {
+        graphZoom = Math.max(65, Math.min(130, graphZoom + (action === 'zoom-in' ? 10 : -10)));
+        graphStage.style.transform = 'scale(' + graphZoom / 100 + ')';
+        document.getElementById('zoomLabel').textContent = graphZoom + '%';
+      }
+      if (action === 'export') {
+        const graphData = {
+          idea: document.getElementById('threadTitle').textContent,
+          status: '探索中',
+          nodes: [
+            { title: '医学问答助手', status: 'guess' },
+            { title: '普通人 / 非专业用户', status: 'confirmed' },
+            { title: '更容易找到好理解的健康信息', status: 'confirmed' },
+            { title: '用浅显语言解释健康信息', status: 'pending' },
+            { title: '不替代医生诊断', status: 'guess' }
+          ]
+        };
+        const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(graphData, null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = 'ideamind-preview.json';
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        showToast('已导出展示图谱');
+      }
+      if (action === 'attach') showToast('展示原型中的资料关联入口');
+      if (action === 'source') {
+        setPage('workspace');
+        toggleGraph(true);
+        showToast('节点来源可在图谱详情中查看');
+      }
+      if (action === 'help') showToast('点击右侧图谱图标，可展开或收起理解视图');
+      if (action === 'thread-menu') showToast('已保存到最近创意');
+      if (action === 'toast') showToast(actionButton.dataset.message || '已更新');
+      if (action === 'fork') {
+        const title = actionButton.dataset.name || '社区灵感';
+        showToast('已把「' + title + '」加入创意库');
+      }
+      if (action === 'sort') {
+        const label = document.getElementById('sortLabel');
+        label.textContent = label.textContent === '最近更新' ? '最多收藏' : '最近更新';
+        showToast('已切换社区排序方式');
+      }
+    });
+
+    document.getElementById('chatForm').addEventListener('submit', event => {
+      event.preventDefault();
+      sendMessage(chatInput.value);
+    });
+    chatInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage(chatInput.value);
+      }
+    });
+    chatInput.addEventListener('input', () => {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = Math.min(chatInput.scrollHeight, 140) + 'px';
+    });
+    document.getElementById('scrollLatest').addEventListener('click', () => threadScroll.scrollTo({ top: threadScroll.scrollHeight, behavior: 'smooth' }));
+    document.getElementById('newIdeaForm').addEventListener('submit', submitNewIdea);
+    document.getElementById('newIdeaDialog').addEventListener('click', event => {
+      if (event.target.id === 'newIdeaDialog') event.currentTarget.classList.remove('open');
+    });
+    document.getElementById('librarySearch').addEventListener('input', filterLibrary);
+    document.getElementById('communitySearch').addEventListener('input', filterCommunity);
+    document.querySelectorAll('.filter-pill[data-filter]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill[data-filter]').forEach(item => item.classList.toggle('active', item === button));
+      filterLibrary();
+    }));
+    document.addEventListener('keydown', event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        openNewIdea();
+      }
+      if (event.key === 'Escape') {
+        document.getElementById('newIdeaDialog').classList.remove('open');
+        document.getElementById('sidebar').classList.remove('mobile-open');
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 800) document.getElementById('sidebar').classList.remove('mobile-open');
+    });
+  </script>
+</body>
+</html>
