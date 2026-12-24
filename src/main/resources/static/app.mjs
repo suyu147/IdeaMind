@@ -34,11 +34,41 @@ import {
   renderVersions
 } from './render.mjs';
 
+const iconPaths = {
+  search: '<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.3 4.3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  back: '<path d="m15 18-6-6 6-6M9 12h10"/>',
+  chat: '<path d="M20 11.4a7.9 7.9 0 0 1-8 7.6 8.6 8.6 0 0 1-3.5-.7L4 20l1.1-3.2A7.2 7.2 0 0 1 4 12a7.9 7.9 0 0 1 8-7 7.9 7.9 0 0 1 8 6.4Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h8"/>',
+  history: '<path d="M3.3 11A9 9 0 1 1 5 17.5"/><path d="M3 5v6h6M12 7v5l3 2"/>',
+  settings: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 13.5 1.1 1.8-1.7 2.9-2.1-.2a7.4 7.4 0 0 1-1.7 1l-.9 1.9h-3.4l-.9-1.9a7.4 7.4 0 0 1-1.7-1l-2.1.2-1.7-2.9 1.1-1.8a7.2 7.2 0 0 1 0-2l-1.1-1.8L6 6.8l2.1.2a7.4 7.4 0 0 1 1.7-1l.9-1.9h3.4l.9 1.9a7.4 7.4 0 0 1 1.7 1l2.1-.2 1.7 2.9-1.1 1.8a7.2 7.2 0 0 1 0 2Z"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  map: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>',
+  chain: '<path d="m9.5 14.5 5-5m-6 7-1 1a3.5 3.5 0 1 1-5-5l4-4a3.5 3.5 0 0 1 5 0m1 7a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 1 0-5-5l-1 1"/>',
+  minus: '<path d="M5 12h14"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/>',
+  cloud: '<path d="M7.5 18.5a5.5 5.5 0 1 1 1-10.9 7 7 0 0 1 13 3.2 4 4 0 0 1-1.5 7.7Z"/>',
+  chevron: '<path d="m7 10 5 5 5-5"/>',
+  send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+  down: '<path d="m6 10 6 6 6-6"/>',
+  spark: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1 2.5 2 1-2 1-1 2.5-1-2.5-2-1 2-1 1-2.5Z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  filter: '<path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/>',
+  bookmark: '<path d="M6 4h12v17l-6-4-6 4Z"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.8 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.2-3"/>',
+  quote: '<path d="M10 11H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5v7Zm11 0h-5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5v7ZM3 11v2a5 5 0 0 0 5 5m8-7v2a5 5 0 0 0 5 5"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.7m0 3h.01"/>'
+};
+
 const workspaceStorageKey = 'ideamind.backend.workspace';
 const sidebar = document.getElementById('sidebar');
 const workbench = document.getElementById('workbench');
 const graphPane = document.getElementById('graphPane');
 const chatForm = document.getElementById('chatForm');
+const generatePlanButton = document.getElementById('generatePlanButton');
 const chatInput = document.getElementById('chatInput');
 const createForm = document.getElementById('newIdeaForm');
 const createDialog = document.getElementById('newIdeaDialog');
@@ -150,6 +180,7 @@ function renderRecentWorkspaces() {
     const name = document.createElement('span');
     name.className = 'recent-name';
     name.textContent = workspace.title;
+    name.title = workspace.title;
 
     const time = document.createElement('span');
     time.className = 'recent-time';
@@ -175,8 +206,9 @@ function updateWorkspaceHeader() {
   if (!workspace) return;
 
   document.getElementById('threadTitle').textContent = workspace.title;
-  document.getElementById('planBreadcrumb').textContent = workspace.title;
   document.getElementById('versionBreadcrumb').textContent = workspace.title;
+  generatePlanButton.textContent = workspace.automationReady ? '查看方案' : '确认并生成方案';
+  generatePlanButton.disabled = state.busy;
   const status = workspace.automationReady
     ? '理解已确认'
     : workspace.pendingProposal
@@ -217,6 +249,7 @@ function selectedChoiceView() {
 
 function applyWorkspace(workspace) {
   state.workspace = workspace;
+  state.plan = null;
   state.selectedQuestionId = null;
   state.selectedChoices.clear();
   persistWorkspaceId(workspace.id);
@@ -432,6 +465,7 @@ function setGraphOpen(open) {
 function setBusy(busy) {
   state.busy = busy;
   chatInput.disabled = busy;
+  generatePlanButton.disabled = busy || !state.workspace;
   chatForm.querySelector('[type="submit"]').disabled = busy;
   createForm.querySelector('[type="submit"]').disabled = busy;
   for (const sortable of chainSortables) sortable.option('disabled', busy);
@@ -640,18 +674,42 @@ async function submitTurn({ text = chatInput.value, selectedChoices = [], questi
   }
 }
 
-async function confirmWholeImage() {
-  if (state.busy || !state.workspace) return;
+async function generateCurrentPlan() {
+  const workspace = state.workspace;
+  if (state.busy || !workspace) return;
+  if (workspace.automationReady) {
+    setPage('deliverable');
+    return;
+  }
+  if (workspace.pendingProposal) {
+    showToast('请先处理对话中的待确认提案，再生成方案。');
+    return;
+  }
+  if (!workspace.nodes.some(node => node.active)) {
+    showToast('请先通过对话补充创意，形成理解节点后再生成方案。');
+    return;
+  }
+  await confirmWholeImage(true);
+}
+
+async function confirmWholeImage(openPlan = false) {
+  const workspace = state.workspace;
+  if (state.busy || !workspace) return;
   setBusy(true);
   try {
-    const updated = await confirmImage(state.workspace.id);
-    applyWorkspace(updated);
+    const updated = await confirmImage(workspace.id);
+    if (state.workspace === workspace) {
+      const page = state.activePage;
+      applyWorkspace(updated);
+      if (openPlan && page === 'workspace') setPage('deliverable');
+      else if (page !== 'workspace') setPage(page);
+    }
+    showToast('当前画像已确认。');
     try {
       await reloadWorkspaceList();
     } catch {
       showToast('画像已确认，最近创意列表暂时无法更新。');
     }
-    showToast('当前画像已确认。');
   } catch (error) {
     showToast(error.message || '画像暂时无法确认。');
     updateWorkspaceHeader();
@@ -844,6 +902,8 @@ document.addEventListener('click', async event => {
   } else if (action === 'refresh-plan') {
     await loadPlan();
     showToast('方案预览已更新。');
+  } else if (action === 'generate-plan') {
+    await generateCurrentPlan();
   } else if (action === 'snapshot') {
     await createVersionSnapshot();
   } else if (action === 'zoom-in' || action === 'zoom-out') {
@@ -940,5 +1000,10 @@ window.addEventListener('resize', () => {
   if (window.innerWidth > 800) sidebar.classList.remove('mobile-open');
   if (workbench.classList.contains('graph-open')) renderWorkspaceViews();
 });
+
+for (const element of document.querySelectorAll('[data-icon]')) {
+  const path = iconPaths[element.dataset.icon];
+  element.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`);
+}
 
 void bootstrap();

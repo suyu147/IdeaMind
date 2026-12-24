@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f3">
   <title>IdeaMind · 创意工作台</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=3">
   <script src="/vendor/Sortable.min.js" defer></script>
 </head>
 <body>
@@ -82,7 +82,10 @@
                   </div>
                 </div>
               </form>
-              <p class="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+              <div class="composer-footer">
+                <button class="primary-button" id="generatePlanButton" type="button" data-action="generate-plan" disabled>确认并生成方案</button>
+                <p class="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+              </div>
             </footer>
           </section>
 
@@ -139,7 +142,7 @@
       </section>
 
       <section class="screen content-screen" id="screen-deliverable" aria-label="方案与交付">
-        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回探索</button><span>·</span><span id="planBreadcrumb"></span></div>
+        <div class="page-topline"><button class="quiet-button page-back-button" type="button" data-page="workspace"><span class="icon" data-icon="back"></span>返回工作台</button></div>
         <div class="page-title-row"><div><h1 class="page-title">当前方案</h1><p class="page-subtitle">基于目前已确认的想法整理，未决定的内容单独保留。</p></div><div style="display:flex;gap:7px"><button class="quiet-button" type="button" data-action="export"><span class="icon" data-icon="download"></span>导出</button><button class="primary-button" type="button" data-action="refresh-plan"><span class="icon" data-icon="refresh"></span>更新预览</button></div></div>
         <div class="deliverable-layout">
           <article class="document-card" id="planDocument"><div class="document-meta"><span id="planMeta">方案内容载入中</span><span></span></div><div class="doc-eyebrow">Idea brief</div><h2 id="planTitle"></h2><p class="doc-lead" id="planOverview">方案将在确认画像后生成。</p><div id="planSections"></div></article>
@@ -253,6 +256,6 @@
       <div class="dialog-actions"><button class="quiet-button" type="button" data-action="close-community">取消</button><button class="primary-button" type="submit">发布点子</button></div>
     </form>
   </div>
-<script type="module" src="/app.mjs"></script>
+<script type="module" src="/app.mjs?v=3"></script>
 </body>
 </html>

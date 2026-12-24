@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS ideamind_image_version (
     workspace_id VARCHAR(36) NOT NULL,
     version_no INT NOT NULL,
     status VARCHAR(20) NOT NULL,
-    snapshot TEXT NOT NULL,
+    snapshot LONGTEXT NOT NULL,
     confirmed_at TIMESTAMP NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

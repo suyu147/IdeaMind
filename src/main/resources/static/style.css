@@ -57,11 +57,13 @@
     .nav-count { margin-left: auto; color: #a2a69f; font-size: 11px; font-weight: 450; }
     .side-divider { height: 1px; margin: 17px 8px 15px; background: var(--line); }
     .recent-label { margin-top: 0; }
+    #recentProjects { grid-template-columns: minmax(0, 1fr); }
     .recent-item { min-height: 35px; gap: 9px; color: #626860; font-size: 13px; }
     .recent-icon { display: grid; width: 21px; height: 21px; place-items: center; flex: 0 0 auto; border-radius: 8px; background: #edf0eb; color: var(--green); font-size: 11px; }
     .recent-item.current { background: #ebeeea; color: #3a463b; }
     .recent-item.current .recent-icon { background: #dce8dc; }
-    .recent-item .recent-time { margin-left: auto; color: #a2a69f; font-size: 10px; }
+    .recent-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-item .recent-time { flex: 0 0 auto; margin-left: auto; color: #a2a69f; font-size: 10px; white-space: nowrap; }
     .sidebar-spacer { flex: 1; min-height: 18px; }
     .model-card { display: flex; align-items: center; gap: 10px; margin: 0 2px 8px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255, 255, 255, .8); }
     .model-mark { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 9px; background: #f0f4ef; color: var(--green); }
@@ -130,6 +132,9 @@
     .send-button { display: grid; width: 33px; height: 33px; place-items: center; border: 0; border-radius: 50%; background: #848a82; color: #fff; transition: background .2s, transform .2s; }
     .send-button:hover { transform: translateY(-1px); background: var(--green); }
     .composer-hint { margin: 7px 4px 0; color: #b0b4ae; font-size: 9px; text-align: right; }
+    .composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: 7px; }
+    .composer-footer .primary-button { min-height: 30px; }
+    .composer-footer .composer-hint { margin: 0 4px 0 auto; }
 
     .tool-rail { z-index: 2; display: flex; width: 57px; flex: 0 0 57px; flex-direction: column; align-items: center; gap: 7px; padding: 14px 6px 12px; border-left: 1px solid #eff0ee; background: #fff; }
     .rail-button { position: relative; display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 11px; background: transparent; color: #a0a59e; transition: background .18s, color .18s; }
@@ -206,6 +211,7 @@
     .content-screen { display: none; min-width: 0; flex: 1; flex-direction: column; overflow: auto; padding: 35px clamp(24px, 5vw, 72px) 42px; background: #fff; }
     .content-screen.active { display: flex; }
     .page-topline { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; color: #969b94; font-size: 10px; letter-spacing: .25px; }
+    .page-back-button { flex: 0 0 auto; white-space: nowrap; }
     .page-title-row { display: flex; align-items: end; justify-content: space-between; gap: 22px; margin-bottom: 24px; }
     .page-title { margin: 0; color: #282d27; font-size: clamp(22px, 2vw, 29px); font-weight: 630; letter-spacing: -.9px; }
     .page-subtitle { max-width: 650px; margin: 7px 0 0; color: #8d938b; font-size: 12px; line-height: 1.7; }
@@ -243,7 +249,7 @@
     .document-card { padding: 24px clamp(18px, 3.1vw, 42px); border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 6px 22px rgba(35, 43, 35, .035); }
     .document-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid var(--line); color: #9ba098; font-size: 9px; }
     .doc-eyebrow { margin: 24px 0 7px; color: #799078; font-size: 9px; font-weight: 620; letter-spacing: 1.1px; text-transform: uppercase; }
-    .document-card h2 { margin: 0; color: #30372f; font-size: 24px; font-weight: 630; letter-spacing: -.65px; }
+    .document-card h2 { margin: 0; color: #30372f; font-size: 20px; font-weight: 630; line-height: 1.5; letter-spacing: -.65px; overflow-wrap: anywhere; }
     .doc-lead { margin: 10px 0 20px; color: #777e75; font-size: 11px; line-height: 1.8; }
     .document-card h3 { margin: 20px 0 8px; color: #3e463d; font-size: 13px; font-weight: 610; }
     .document-card p, .document-card li { color: #737a71; font-size: 11px; line-height: 1.8; }
