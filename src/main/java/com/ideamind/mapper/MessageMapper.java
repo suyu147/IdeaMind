@@ -25,4 +25,12 @@ public interface MessageMapper {
 
     @Select("SELECT COALESCE(MAX(turn_no), 0) FROM ideamind_message WHERE workspace_id = #{workspaceId}")
     int maxTurnNo(String workspaceId);
+
+    @Select("""
+        SELECT content FROM ideamind_message
+        WHERE workspace_id = #{workspaceId} AND role = 'user'
+        ORDER BY turn_no DESC, created_at DESC
+        LIMIT 1
+        """)
+    String findLatestUserContent(String workspaceId);
 }

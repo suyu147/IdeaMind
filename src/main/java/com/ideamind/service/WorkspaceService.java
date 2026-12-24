@@ -73,10 +73,80 @@ public class WorkspaceService {
         return view(id);
     }
 
+    @Transactional
+    public WorkspaceView createWorkspace(CreateWorkspaceRequest request) {
+        WorkspaceView created = createWorkspace();
+        if (request.title() != null && !normalize(request.title()).isBlank()) {
+            renameWorkspace(created.id(), new WorkspaceRenameRequest(request.title()));
+        }
+        if (request.firstThought() == null || normalize(request.firstThought()).isBlank()) {
+            return getWorkspace(created.id());
+        }
+        return processTurn(created.id(), new TurnRequest(request.firstThought(), List.of(), null));
+    }
+
     @Transactional(readOnly = true)
     public WorkspaceView getWorkspace(String id) {
         requireWorkspace(id);
         return view(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WorkspaceSummaryDto> listWorkspaces() {
+        return workspaceMapper.findAll().stream().map(this::workspaceSummary).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SourceDto> getSources(String workspaceId) {
+        requireWorkspace(workspaceId);
+        return sourceMapper.findByWorkspace(workspaceId).stream()
+                .map(source -> new SourceDto(source.getId(), source.getMessageId(), source.getKind(),
+                        source.getLabel(), source.getContent(), source.getUri()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<VersionSummaryDto> listVersions(String workspaceId) {
+        requireWorkspace(workspaceId);
+        return versionMapper.findByWorkspace(workspaceId).stream()
+                .map(this::versionSummary)
+                .toList();
+    }
+
+    @Transactional
+    public VersionSummaryDto createVersionSnapshot(String workspaceId) {
+        lockWorkspace(workspaceId);
+        WorkspaceView snapshot = view(workspaceId);
+        ImageVersionEntity latest = versionMapper.findLatest(workspaceId);
+        ImageVersionEntity version = new ImageVersionEntity();
+        version.setId(UUID.randomUUID().toString());
+        version.setWorkspaceId(workspaceId);
+        version.setVersionNo(latest == null ? 1 : latest.getVersionNo() + 1);
+        version.setStatus("SNAPSHOT");
+        version.setSnapshot(writeJson(snapshot));
+        version.setConfirmedAt(null);
+        versionMapper.insert(version);
+        workspaceMapper.touch(workspaceId);
+        return versionSummary(version);
+    }
+
+    @Transactional
+    public WorkspaceSummaryDto renameWorkspace(String workspaceId, WorkspaceRenameRequest request) {
+        WorkspaceEntity workspace = lockWorkspace(workspaceId);
+        String title = normalize(request == null ? null : request.title());
+        if (title.isBlank() || title.length() > 255) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "创意名称无效");
+        }
+        workspaceMapper.rename(workspaceId, title);
+        nodeMapper.findByWorkspace(workspaceId).stream()
+                .filter(node -> node.isActive() && "项目".equals(node.getType()))
+                .findFirst()
+                .ifPresent(root -> {
+                    root.setTitle(title);
+                    root.setEdited(true);
+                    nodeMapper.update(root);
+                });
+        return workspaceSummary(workspaceMapper.findById(workspaceId));
     }
 
     @Transactional
@@ -171,6 +241,7 @@ public class WorkspaceService {
         if (finalized) {
             saveVersion(workspaceId);
         }
+        workspaceMapper.touch(workspaceId);
         return view(workspaceId);
     }
 
@@ -224,6 +295,7 @@ public class WorkspaceService {
             chainMapper.insert(restored);
         }
         invalidateConfirmation(workspace);
+        workspaceMapper.touch(workspaceId);
         return view(workspaceId);
     }
 
@@ -267,6 +339,7 @@ public class WorkspaceService {
             }
             invalidateConfirmation(workspace);
         }
+        workspaceMapper.touch(workspaceId);
         return view(workspaceId);
     }
 
@@ -282,6 +355,7 @@ public class WorkspaceService {
             throw new ApiException(HttpStatus.CONFLICT, "请先补充创意并处理待确认提案");
         }
         if (!workspace.isAutomationReady()) saveVersion(workspaceId);
+        workspaceMapper.touch(workspaceId);
         return view(workspaceId);
     }
 
@@ -870,7 +944,7 @@ public class WorkspaceService {
     }
 
     private String bandFor(String requestedBand, String type) {
-        if (BANDS.contains(requestedBand)) return requestedBand;
+        if (requestedBand != null && BANDS.contains(requestedBand)) return requestedBand;
         return bandFor(type);
     }
 
@@ -892,6 +966,38 @@ public class WorkspaceService {
         WorkspaceEntity workspace = workspaceMapper.findById(id);
         if (workspace == null) throw new ApiException(HttpStatus.NOT_FOUND, "Workspace not found");
         return workspace;
+    }
+
+    private WorkspaceSummaryDto workspaceSummary(WorkspaceEntity workspace) {
+        String summary = nodeMapper.findRootDetail(workspace.getId());
+        if (summary == null || summary.isBlank()) {
+            summary = Objects.toString(messageMapper.findLatestUserContent(workspace.getId()), "");
+        }
+        int pendingCount = proposalMapper.countPending(workspace.getId());
+        int nodeCount = nodeMapper.countActiveByWorkspace(workspace.getId());
+        String status = workspace.isAutomationReady() ? "ready" : "exploring";
+        return new WorkspaceSummaryDto(workspace.getId(), workspace.getTitle(), status, summary,
+                workspace.getUpdatedAt(), pendingCount, nodeCount, workspace.isAutomationReady());
+    }
+
+    private VersionSummaryDto versionSummary(ImageVersionEntity version) {
+        try {
+            WorkspaceView snapshot = objectMapper.readValue(version.getSnapshot(), WorkspaceView.class);
+            List<NodeDto> activeNodes = snapshot.nodes().stream().filter(NodeDto::active).toList();
+            int confirmedCount = (int) activeNodes.stream()
+                    .filter(node -> "confirmed".equals(node.status())).count();
+            String summary = activeNodes.stream()
+                    .filter(node -> "项目".equals(node.type()))
+                    .map(NodeDto::detail)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseGet(() -> activeNodes.stream().map(NodeDto::detail)
+                            .filter(Objects::nonNull).findFirst().orElse(""));
+            return new VersionSummaryDto(version.getVersionNo(), version.getStatus(), version.getCreatedAt(),
+                    version.getConfirmedAt(), activeNodes.size(), confirmedCount, summary);
+        } catch (JsonProcessingException exception) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "画像版本快照无法读取");
+        }
     }
 
     private WorkspaceEntity lockWorkspace(String id) {

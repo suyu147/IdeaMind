@@ -1,613 +1,944 @@
-import { bands, statuses, emptyWorkspace, gaps } from './engine.mjs';
+import {
+  confirmImage,
+  createWorkspace,
+  editNode,
+  getConfig,
+  getPlan,
+  getSources,
+  getWorkspace,
+  getWorkspaces,
+  getVersions,
+  createVersion,
+  getCommunityIdeas,
+  publishCommunityIdea,
+  toggleFavorite,
+  forkCommunityIdea,
+  getProfile,
+  updateProfile,
+  getSettings,
+  updateSettings,
+  moveChain,
+  sendTurn
+} from './api.mjs';
+import {
+  centerGraphCanvas,
+  renderChain,
+  renderConversation,
+  renderGraph,
+  renderLibrary,
+  renderCommunity,
+  renderProfile,
+  renderSettings,
+  renderSources,
+  renderPlan,
+  renderVersions
+} from './render.mjs';
 
-const $ = selector => document.querySelector(selector);
-const all = selector => [...document.querySelectorAll(selector)];
-const shapes = {
-  logo: '<path d="M6 17V7l6 5 6-5v10M6 7h.01M12 12h.01M18 7h.01"/><circle cx="6" cy="17" r="1"/><circle cx="18" cy="17" r="1"/>',
-  chat: '<path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 10h8"/>',
-  map: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>',
-  chain: '<path d="M9.5 14.5l5-5m-6 7-1 1a3.5 3.5 0 1 1-5-5l4-4a3.5 3.5 0 0 1 5 0m1 7a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 1 0-5-5l-1 1"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="m10 3-1 3-3 1-3 3 2 2-1 3 3 3 3-1 2 2 3-1 1-3 3-1 1-3-2-2V6l-3-2-3 1-2-2Z"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  minus: '<path d="M5 12h14"/>',
-  sparkle: '<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/>',
-  download: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
-  'arrow-up': '<path d="M12 20V4m-6 6 6-6 6 6"/>',
-  expand: '<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>',
-  close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  person: '<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>',
-  device: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
-  grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>',
-  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
-  unlock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2m-3 9v3"/>',
-  up: '<path d="m6 15 6-6 6 6"/>',
-  down: '<path d="m6 9 6 6 6-6"/>'
+const workspaceStorageKey = 'ideamind.backend.workspace';
+const sidebar = document.getElementById('sidebar');
+const workbench = document.getElementById('workbench');
+const graphPane = document.getElementById('graphPane');
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const createForm = document.getElementById('newIdeaForm');
+const createDialog = document.getElementById('newIdeaDialog');
+const sourceDialog = document.getElementById('sourceDialog');
+const nodeEditDialog = document.getElementById('nodeEditDialog');
+const nodeEditForm = document.getElementById('nodeEditForm');
+const profileDialog = document.getElementById('profileDialog');
+const profileForm = document.getElementById('profileForm');
+const communityDialog = document.getElementById('communityDialog');
+const communityForm = document.getElementById('communityForm');
+const toastElement = document.getElementById('toast');
+const state = {
+  config: null,
+  workspaces: [],
+  workspace: null,
+  activePage: 'workspace',
+  selectedQuestionId: null,
+  selectedChoices: new Set(),
+  selectedNodeId: null,
+  plan: null,
+  versions: [],
+  libraryFilter: 'all',
+  libraryQuery: '',
+  community: { ideas: [], topic: '全部', query: '', sort: 'recent' },
+  profile: null,
+  settings: null,
+  busy: false
 };
 
-function icon(name) {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shapes[name] + '</svg>';
-}
-for (const item of all('[data-icon]')) item.innerHTML = icon(item.dataset.icon);
-const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-})[c]);
-const statusPill = status => '<span class="status ' + status + '">' + statuses[status] + '</span>';
-const backendStorageKey = 'ideamind.backend.workspace';
-const byId = id => state.nodes.find(node => node.id === id);
-const chainOf = id => state.chain.find(item => item.id === id);
-let state = emptyWorkspace();
-let workspaceId;
-let backendReady = false;
-let selectedChoices = new Set();
-try { workspaceId = localStorage.getItem(backendStorageKey); } catch {}
-let selected = null;
-let currentView = 'map';
-let busy = false;
-let online = false;
-let sortables = [];
 let toastTimer;
-let mapBounds = { width: 0, height: 0 };
-let camera = { scale: 1, x: 0, y: 0 };
-let hasCamera = false;
+let graphZoom = 100;
+let chainSortables = [];
+let editingNodeId = null;
 
-function stateFromRemote(view) {
-  const next = {
-    ...view,
-    ignored: [],
-    workspaceId: view.id,
-    pendingConfirmation: view.pendingProposal ? {
-      type: view.pendingProposal.type,
-      title: view.pendingProposal.title,
-      detail: view.pendingProposal.detail,
-      scenario: view.pendingProposal.scenario
-    } : null
-  };
-  next.messages = (view.messages || []).map(message => ({
-    id: message.id,
-    role: message.role,
-    text: message.text,
-    choices: message.choices || [],
-    multi: message.multi === true
-  }));
-  next.nodes = (view.nodes || []).map(node => ({
-    ...node,
-    source: node.source || node.sourceMessageId
-  }));
-  next.edges = (view.edges || []).map(edge => ({
-    ...edge,
-    from: edge.from || edge.fromNodeId,
-    to: edge.to || edge.toNodeId
-  }));
-  next.chain = (view.chain || []).map(item => ({
-    ...item,
-    id: item.nodeId || item.id,
-    edited: item.userEdited ?? item.edited ?? false,
-    note: item.userNote ?? item.note ?? ''
-  }));
-  next.automationReady = view.automationReady === true;
-  next.focus = view.focus || null;
-  return next;
+function showToast(message) {
+  toastElement.textContent = message;
+  toastElement.classList.add('show');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toastElement.classList.remove('show'), 2400);
 }
 
-async function apiRequest(path, options = {}) {
-  const url = path.startsWith('/api') ? path : '/api/workspaces/' + workspaceId + path;
-  const response = await fetch(url, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || '请求失败'), { status: response.status });
-  return data;
-}
-
-function adoptWorkspace(view) {
-  workspaceId = view.id;
-  state = stateFromRemote(view);
-  try { localStorage.setItem(backendStorageKey, workspaceId); } catch {}
-}
-
-async function bootstrapRemote() {
-  backendReady = false;
+function storedWorkspaceId() {
   try {
-    if (workspaceId) {
-      try {
-        adoptWorkspace(await apiRequest('/api/workspaces/' + encodeURIComponent(workspaceId)));
-      } catch (error) {
-        if (error.status !== 404) throw error;
-        workspaceId = null;
-      }
-    }
-    if (!workspaceId) adoptWorkspace(await apiRequest('/api/workspaces', { method: 'POST' }));
-    backendReady = true;
+    return localStorage.getItem(workspaceStorageKey);
   } catch {
-    toast('无法读取工作区，请检查服务后刷新。');
+    return null;
   }
-  render(true);
 }
 
-async function updateWorkspace(path, method, data, scroll = false) {
-  if (busy || !backendReady) return false;
-  busy = true;
-  render();
+function persistWorkspaceId(workspaceId) {
   try {
-    adoptWorkspace(await apiRequest(path, { method, body: JSON.stringify(data) }));
-    if (scroll) selectedChoices.clear();
-    return true;
-  } catch (error) {
-    toast(error.message);
-    return false;
-  } finally {
-    busy = false;
-    render(scroll);
+    localStorage.setItem(workspaceStorageKey, workspaceId);
+  } catch {
+    showToast('浏览器无法保存工作区 ID，刷新后可能需要重新选择创意。');
   }
 }
 
-function toast(message) {
-  const status = $('#toast');
-  status.textContent = message;
-  status.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { status.hidden = true; }, 4000);
+function displayRelativeTime(value) {
+  if (!value) return '';
+  const updatedAt = new Date(value);
+  if (Number.isNaN(updatedAt.getTime())) return '';
+
+  const now = new Date();
+  const minutes = Math.floor((now.getTime() - updatedAt.getTime()) / 60_000);
+  if (minutes < 1) return '刚刚';
+  if (minutes < 60) return `${minutes} 分钟前`;
+
+  const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const daysAgo = Math.round((midnight(now) - midnight(updatedAt)) / 86_400_000);
+  if (daysAgo === 1) return '昨天';
+  if (daysAgo > 1 && daysAgo < 7) {
+    return `周${['日', '一', '二', '三', '四', '五', '六'][updatedAt.getDay()]}`;
+  }
+  return `${updatedAt.getMonth() + 1}月${updatedAt.getDate()}日`;
 }
 
-function renderMessages(scrollEnd = false) {
-  const messages = $('#messages');
-  messages.innerHTML = state.messages.map(message => {
-    const active = message === state.messages.at(-1) && !busy;
-    const choices = active && message.choices?.length ?
-      '<div class="message-choices' + (message.multi ? ' multi' : '') + '" data-choice-set="' + escapeHTML(message.id) + '">' +
-      message.choices.map(choice => '<button type="button" class="choice' + (selectedChoices.has(choice.id) ? ' selected' : '') +
-        '" data-choice="' + escapeHTML(choice.id) + '"' + (message.multi ? ' aria-pressed="' + selectedChoices.has(choice.id) + '"' : '') +
-        '><strong>' + escapeHTML(choice.label) + '</strong>' +
-        (choice.detail ? '<small>' + escapeHTML(choice.detail) + '</small>' : '') + '</button>').join('') +
-      (message.multi ? '<button type="button" class="choice-submit" data-choice-submit>使用选中的选项继续</button>' : '') +
-      '</div>' : '';
-    return '<article id="turn-' + escapeHTML(message.id) + '" class="message ' + message.role + '">' +
-      '<span class="avatar">' + icon(message.role === 'user' ? 'person' : 'sparkle') + '</span>' +
-      '<div class="message-content"><div class="bubble">' + escapeHTML(message.text) + '</div>' + choices + '</div></article>';
-  }).join('') +
-    (busy ? '<article class="message assistant"><span class="avatar">' + icon('sparkle') +
-      '</span><div class="bubble">正在整理这一轮的内容…</div></article>' : '');
-  if (scrollEnd) messages.scrollTop = messages.scrollHeight;
-}
+function renderRecentWorkspaces() {
+  const container = document.getElementById('recentProjects');
+  container.replaceChildren();
 
-function positionNodes(nodes) {
-  const root = nodes.find(node => node.type === '项目');
-  const children = nodes.filter(node => !root || node.id !== root.id).sort((a, b) => {
-    const index = node => {
-      const i = state.chain.findIndex(item => item.id === node.id);
-      return i < 0 ? state.chain.length : i;
-    };
-    return index(a) - index(b);
-  });
-  const leftCount = Math.ceil(children.length / 2);
-  const rightCount = children.length - leftCount;
-  const height = Math.max(300, Math.max(leftCount, rightCount) * 101 + 26);
-  const positions = new Map();
-  if (root) positions.set(root.id, { x: 252, y: height / 2 - 36, width: 202, root: true });
-  for (const [column, entries] of [children.slice(0, leftCount), children.slice(leftCount)].entries()) {
-    entries.forEach((node, i) => {
-      positions.set(node.id, { x: column ? 513 : 28, y: height / 2 + (i - (entries.length - 1) / 2) * 101 - 34, width: 164 });
+  const workspaces = [...state.workspaces];
+  if (state.workspace && !workspaces.some(workspace => workspace.id === state.workspace.id)) {
+    workspaces.unshift({
+      id: state.workspace.id,
+      title: state.workspace.title,
+      updatedAt: null
     });
   }
-  return { positions, height };
+
+  if (!workspaces.length) {
+    const message = document.createElement('div');
+    message.className = 'message-meta';
+    message.textContent = '当前还没有工作区。';
+    container.appendChild(message);
+    return;
+  }
+
+  for (const workspace of workspaces) {
+    const item = document.createElement('button');
+    item.className = 'recent-item';
+    item.classList.toggle('current', state.workspace?.id === workspace.id);
+    item.type = 'button';
+    item.dataset.workspaceId = workspace.id;
+
+    const icon = document.createElement('span');
+    icon.className = 'recent-icon';
+    icon.textContent = (workspace.title || '').trim().slice(0, 1) || '创';
+
+    const name = document.createElement('span');
+    name.className = 'recent-name';
+    name.textContent = workspace.title;
+
+    const time = document.createElement('span');
+    time.className = 'recent-time';
+    time.textContent = displayRelativeTime(workspace.updatedAt);
+
+    item.append(icon, name, time);
+    container.appendChild(item);
+  }
 }
 
-function applyCamera() {
-  $('#map-stage').style.transform = 'translate(' + camera.x + 'px,' + camera.y + 'px) scale(' + camera.scale + ')';
-  $('#zoom-level').textContent = Math.round(camera.scale * 100) + '%';
+function renderConnectionState() {
+  const text = state.config === null
+    ? '连接状态未知'
+    : state.config.online
+      ? '在线模型'
+      : '离线规则';
+  document.getElementById('modelConnectionState').textContent = text;
+  document.getElementById('settingsModelState').textContent = text;
 }
 
-function fitMap() {
-  const { clientWidth: width, clientHeight: height } = $('#map-viewport');
-  if (!width || !height || !mapBounds.width) return;
-  const scale = Math.max(.18, Math.min(1.15, (width - 24) / mapBounds.width, (height - 94) / mapBounds.height));
-  camera = { scale, x: (width - mapBounds.width * scale) / 2, y: (height - mapBounds.height * scale) / 2 };
-  hasCamera = true;
-  applyCamera();
+function updateWorkspaceHeader() {
+  const workspace = state.workspace;
+  if (!workspace) return;
+
+  document.getElementById('threadTitle').textContent = workspace.title;
+  document.getElementById('planBreadcrumb').textContent = workspace.title;
+  document.getElementById('versionBreadcrumb').textContent = workspace.title;
+  const status = workspace.automationReady
+    ? '理解已确认'
+    : workspace.pendingProposal
+      ? '有待确认理解'
+      : '探索中';
+  document.getElementById('threadStatus').textContent = status;
 }
 
-function zoomTo(scale) {
-  const { clientWidth: width, clientHeight: height } = $('#map-viewport');
-  const ratio = Math.min(2, Math.max(.18, scale)) / camera.scale;
-  camera = {
-    scale: camera.scale * ratio,
-    x: width / 2 - (width / 2 - camera.x) * ratio,
-    y: height / 2 - (height / 2 - camera.y) * ratio
+function updateSelectedChoices(questionId, choiceId) {
+  if (state.selectedQuestionId !== questionId) {
+    state.selectedQuestionId = questionId;
+    state.selectedChoices.clear();
+  }
+  if (state.selectedChoices.has(choiceId)) state.selectedChoices.delete(choiceId);
+  else state.selectedChoices.add(choiceId);
+  renderConversation(state.workspace, {
+    questionId: state.selectedQuestionId,
+    ids: state.selectedChoices
+  }, handleChoice);
+}
+
+function renderWorkspaceViews() {
+  if (!state.workspace) return;
+  renderGraph(state.workspace, state.selectedNodeId, selectGraphNode, graphZoom);
+  renderChain(state.workspace, openNodeEditDialog, toggleNodeLock);
+  initializeChainSortables();
+  if (workbench.classList.contains('graph-open')) {
+    window.requestAnimationFrame(centerGraphCanvas);
+  }
+}
+
+function selectedChoiceView() {
+  return {
+    questionId: state.selectedQuestionId,
+    ids: state.selectedChoices
   };
-  applyCamera();
 }
 
-function renderMap() {
-  const nodes = state.nodes.filter(node => node.active);
-  const stage = $('#map-stage');
-  $('#legend').innerHTML = Object.keys(statuses).map(statusPill).join('');
-  $('#map-tools').hidden = !nodes.length;
-  if (!nodes.length) {
-    stage.innerHTML = '';
-    let empty = $('#map-viewport .empty');
-    if (!empty) {
-      empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.innerHTML = '<i>' + icon('map') + '</i><strong>从第一个想法开始</strong><span>发送一条消息，理解图谱会随对话更新。</span>';
-      $('#map-viewport').append(empty);
-    }
-    mapBounds = { width: 0, height: 0 };
-    renderDetail();
-    return;
-  }
-  $('#map-viewport .empty')?.remove();
-  const { positions, height } = positionNodes(nodes);
-  const width = 705;
-  const resize = mapBounds.height !== height || mapBounds.width !== width;
-  mapBounds = { width, height };
-  stage.style.width = width + 'px';
-  stage.style.height = height + 'px';
-  const paths = state.edges.map(edge => {
-    const a = positions.get(edge.from);
-    const b = positions.get(edge.to);
-    if (!a || !b) return '';
-    const right = a.x <= b.x;
-    const [x1, y1, x2, y2] = [right ? a.x + a.width : a.x, a.y + 34, right ? b.x : b.x + b.width, b.y + 34];
-    const mid = (x1 + x2) / 2;
-    const color = edge.relation === '矛盾' ? '#d3808d' : '#aca3df';
-    const dashed = byId(edge.to).status !== 'confirmed' ? ' stroke-dasharray="4 4"' : '';
-    return '<path d="M' + x1 + ' ' + y1 + ' C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + color + '" stroke-width="1.8"' + dashed + '><title>' + edge.relation + '</title></path>';
-  }).join('');
-  stage.innerHTML = '<svg class="edges" aria-hidden="true">' + paths + '</svg>' + nodes.map(node => {
-    const pos = positions.get(node.id);
-    return '<button class="map-node ' + (pos.root ? 'root' : node.status) + '" style="left:' + pos.x +
-      'px;top:' + pos.y + 'px" data-select="' + node.id + '" aria-pressed="' + (selected === node.id) +
-      '"><span class="node-meta">' + (pos.root ? icon('sparkle') + '<span>核心创意</span>' :
-        '<small>' + node.type + '</small>' + statusPill(node.status)) + '</span><strong>' + escapeHTML(node.title) + '</strong></button>';
-  }).join('');
-  if (resize || !hasCamera) fitMap();
-  renderDetail();
+function applyWorkspace(workspace) {
+  state.workspace = workspace;
+  state.selectedQuestionId = null;
+  state.selectedChoices.clear();
+  persistWorkspaceId(workspace.id);
+  updateWorkspaceHeader();
+  renderRecentWorkspaces();
+  renderConversation(workspace, selectedChoiceView(), handleChoice);
+  state.selectedNodeId = null;
+  renderWorkspaceViews();
+  setPage('workspace');
 }
 
-function renderDetail() {
-  const node = byId(selected);
-  const detail = $('#map-detail');
-  detail.hidden = !node?.active;
-  if (detail.hidden) return;
-  const record = chainOf(node.id);
-  detail.innerHTML = '<div class="detail-top"><h3>' + escapeHTML(node.title) +
-    '</h3><button class="icon-btn" data-action="close-detail" aria-label="关闭详情">' + icon('close') + '</button></div>' +
-    statusPill(node.status) + '<p class="detail-copy">' + escapeHTML(node.detail) + '</p>' +
-    (record ? '<p class="detail-copy">' + escapeHTML(record.band + ' · ' + record.reason) + '</p>' : '') +
-    '<div class="detail-actions"><button class="text-btn" data-edit="' + node.id + '">编辑节点</button>' +
-    (state.messages.some(message => message.id === node.source) ?
-      '<button class="text-btn" data-source="' + escapeHTML(node.source) + '">查看对话来源</button>' : '') + '</div>';
-}
-
-function actionIcon(label, name, action, id, disabled = false) {
-  return '<button type="button" class="icon-btn" data-action="' + action + '" data-id="' + id + '" title="' +
-    label + '" aria-label="' + label + '"' + (disabled ? ' disabled' : '') + '>' + icon(name) + '</button>';
-}
-
-function renderChain() {
-  for (const sortable of sortables) sortable.destroy();
-  sortables = [];
-  const container = $('#chain-view');
-  const scroll = container.scrollLeft;
-  if (!state.chain.length && !state.nodes.some(node => !node.active)) {
-    container.innerHTML = '<div class="empty"><i>' + icon('chain') + '</i><strong>逻辑链路等待补充</strong><span>聊到目标、能力或实现时，对应节点会进入链路。</span></div>';
-    return;
-  }
-  const breaks = gaps(state);
-  container.innerHTML = '<p class="chain-intro">拖动节点调整顺序，点击名称编辑内容。锁定的节点保留在当前位置。</p>' +
-    '<div class="band-grid">' + bands.map(band => {
-      const entries = state.chain.filter(item => item.band === band);
-      return '<section class="band"><h3>' + band + '<span>' + entries.length + '</span></h3>' +
-        '<div class="band-list" data-band="' + band + '">' + entries.map((item, index) => {
-          const node = byId(item.id);
-          return '<article class="chain-card' + (item.locked ? ' locked' : '') + '" data-node="' + node.id + '">' +
-            '<div class="chain-card-top"><span class="handle" title="拖拽重排">' + icon('grip') +
-            '</span><button class="card-name" data-edit="' + node.id + '">' + escapeHTML(node.title) + '</button></div>' +
-            statusPill(node.status) + '<div class="chain-controls">' +
-            actionIcon('上移', 'up', 'up', node.id, item.locked || index === 0) +
-            actionIcon('下移', 'down', 'down', node.id, item.locked || index === entries.length - 1) +
-            actionIcon(item.locked ? '解除锁定' : '锁定节点', item.locked ? 'lock' : 'unlock', 'lock', node.id) +
-            actionIcon('移至未采用区', 'close', 'archive', node.id, item.locked) + '</div></article>';
-        }).join('') + '</div>' + breaks.filter(item => item.band === band).map(item =>
-          '<div class="gap' + (item.ignored ? ' ignored' : '') + '">' + escapeHTML(item.text) +
-          ' <button class="text-btn" data-ignore="' + item.id + '">' + (item.ignored ? '恢复提醒' : '暂时忽略') +
-        '</button></div>').join('') + '</section>';
-    }).join('') + '</div>' +
-    (state.nodes.some(node => !node.active) ? '<div class="archive">未采用区 ' + state.nodes.filter(node => !node.active).map(node =>
-      '<button class="text-btn" title="放回链路" data-restore="' + node.id + '">＋ ' + escapeHTML(node.title) + '</button>').join('') + '</div>' : '');
-  container.scrollLeft = scroll;
-  if (globalThis.Sortable && currentView === 'chain') {
-    for (const list of all('.band-list')) {
-      sortables.push(globalThis.Sortable.create(list, {
-        group: 'chain', handle: '.handle', draggable: '.chain-card:not(.locked)', animation: 130, disabled: busy,
-        onEnd(event) {
-          if (event.from === event.to && event.oldIndex === event.newIndex) return;
-          const nodeId = event.item.dataset.node;
-          const anchor = event.item.nextElementSibling?.dataset.node;
-          updateWorkspace('/chain/' + nodeId, 'PUT', {
-            anchorNodeId: anchor, position: 'before', band: event.to.dataset.band
-          });
-        }
-      }));
-    }
-  }
-}
-
-function render(scroll = false) {
-  $('#title').textContent = state.title;
-  $('#generate').disabled = busy || !backendReady || !state.nodes.length || Boolean(state.pendingProposal);
-  $('#generate').lastChild.textContent = state.automationReady ? '生成完整方案' : '确认画像';
-  $('#send').disabled = busy || !backendReady;
-  $('#new-project').disabled = busy;
-  $('#mode').innerHTML = '<span></span> ' + (online ? '模型已配置' : '规则访谈');
-  renderMessages(scroll);
-  renderMap();
-  renderChain();
-  const active = state.nodes.filter(node => node.active);
-  $('#view-footer').innerHTML = '<div class="footer-meta"><span>' + active.length + ' 个节点</span><span>' +
-    active.filter(node => node.status === 'confirmed').length + ' 项已确认</span></div><span>' +
-    (currentView === 'map' ? '点击节点查看理解与来源' : state.chain.length + ' 个节点已纳入链路') + '</span>';
-}
-
-function showView(view) {
-  currentView = view;
-  for (const tab of all('.tab')) tab.setAttribute('aria-selected', String(tab.dataset.view === view));
-  $('#map-view').hidden = view !== 'map';
-  $('#chain-view').hidden = view !== 'chain';
-  render();
-  if (view === 'map') fitMap();
-}
-
-async function send(text, choices = [...selectedChoices]) {
-  text = text.trim();
-  if (!text && !choices.length) return;
-  if (!choices.length && /^(请)?(生成|输出)(完整)?方案[。！]?$/u.test(text)) {
-    showPlan();
-    return;
-  }
-  const saved = await updateWorkspace('/turns', 'POST', {
-    text, selectedChoices: choices, questionId: state.messages.at(-1)?.id
-  }, true);
-  if (saved) $('#message').value = '';
-  $('#message').focus();
-}
-
-const dialog = $('#dialog');
-function openDialog(title, body, actions) {
-  if (dialog.open) dialog.close();
-  dialog.innerHTML = '<div class="detail-top"><h2 id="dialog-title">' + title +
-    '</h2><button class="icon-btn" data-close aria-label="关闭">' + icon('close') + '</button></div>' +
-    '<div class="dialog-body">' + body + '</div><div class="dialog-actions">' + actions + '</div>';
-  dialog.setAttribute('aria-labelledby', 'dialog-title');
-  dialog.showModal();
-}
-
-function editNode(node) {
-  const item = chainOf(node.id);
-  openDialog('编辑节点',
-    '<form class="dialog-body" id="node-form"><label>名称<input name="title" required maxlength="40" value="' +
-    escapeHTML(node.title) + '"></label><label>内容<textarea name="detail" maxlength="500" rows="3">' +
-    escapeHTML(node.detail) + '</textarea></label><label>理解状态<select name="status">' +
-    Object.entries(statuses).map(([key, label]) => '<option value="' + key + '"' +
-      (node.status === key ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
-    (item ? '<label>所属阶段<select name="band"' + (item.locked ? ' disabled' : '') + '>' +
-      bands.map(band => '<option' + (band === item.band ? ' selected' : '') + '>' + band + '</option>').join('') +
-      '</select></label><label>方案备注<textarea name="note" maxlength="400" rows="2">' + escapeHTML(item.note) + '</textarea></label>' : '') + '</form>' +
-    (state.messages.some(turn => turn.id === node.source) ?
-      '<button class="text-btn" data-source="' + escapeHTML(node.source) + '">查看来源对话</button>' : ''),
-    '<button class="quiet" data-close>取消</button><button class="primary" form="node-form">保存修改</button>');
-  $('#node-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const title = String(form.get('title')).trim();
-    if (!title) {
-      event.currentTarget.elements.title.focus();
-      return;
-    }
-    if (await updateWorkspace('/nodes/' + node.id, 'PATCH', {
-      title,
-      detail: String(form.get('detail')).trim(),
-      status: form.get('status'),
-      band: form.get('band'),
-      userNote: form.get('note')
-    })) {
-      dialog.close();
-      toast('节点已更新');
-    }
+function setPage(page) {
+  const screen = document.getElementById(`screen-${page}`);
+  if (!screen) return;
+  state.activePage = page;
+  document.querySelectorAll('.screen').forEach(item => {
+    item.classList.toggle('active', item === screen);
   });
+  document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+    item.classList.toggle('active', item.dataset.page === page);
+  });
+  if (page !== 'workspace') setGraphOpen(false);
+  sidebar.classList.remove('mobile-open');
+  void loadPageData(page);
 }
 
-function download(name, data, type) {
-  const url = URL.createObjectURL(new Blob([data], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name.replace(/[<>:"/\\|?*]/g, '_');
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function showPlan() {
-  if (busy || !backendReady || !state.nodes.length || state.pendingProposal) return;
-  if (!state.automationReady) {
-    openDialog('确认当前画像',
-      '<p>请核对右侧图谱。确认后，方案将使用当前版本。</p><ul>' +
-      state.nodes.filter(node => node.active).map(node => '<li>' + escapeHTML(node.title) + ' · ' +
-        escapeHTML(statuses[node.status]) + '</li>').join('') + '</ul>',
-      '<button class="quiet" data-close>继续编辑</button><button class="primary" id="confirm-portrait">这表达的就是我的想法</button>');
-    $('#confirm-portrait').onclick = async () => {
-      if (await updateWorkspace('/confirm-image', 'POST', { decision: '这表达的就是我的想法' }, true)) {
-        dialog.close();
-        showPlan();
-      }
-    };
-    return;
+async function loadPageData(page) {
+  if (!state.workspace) return;
+  if (page === 'library') {
+    await reloadWorkspaceList();
+    renderLibrary(state.workspaces, state.libraryFilter, state.libraryQuery);
+  } else if (page === 'deliverable') {
+    await loadPlan();
+  } else if (page === 'versions') {
+    await loadVersions();
+  } else if (page === 'community') {
+    await loadCommunity();
+  } else if (page === 'profile') {
+    await loadProfile();
+  } else if (page === 'settings') {
+    await loadSettings();
   }
-  let plan;
-  busy = true;
-  render();
+}
+
+async function loadCommunity() {
   try {
-    plan = await apiRequest('/plan');
+    state.community.ideas = await getCommunityIdeas(state.community);
+    renderCommunity(state.community.ideas, handleFavorite, handleFork);
   } catch (error) {
-    toast(error.message);
-    return;
+    showToast(error.message || '社区内容暂时无法读取。');
+  }
+}
+
+async function handleFavorite(idea) {
+  try {
+    await toggleFavorite(idea.id);
+    await loadCommunity();
+  } catch (error) {
+    showToast(error.message || '收藏状态保存失败。');
+  }
+}
+
+async function handleFork(idea) {
+  if (state.busy) return;
+  setBusy(true);
+  try {
+    const workspace = await forkCommunityIdea(idea.id);
+    applyWorkspace(workspace);
+    showToast('已将社区点子带回新的工作区。');
+    try { await reloadWorkspaceList(); } catch { showToast('工作区已创建，列表稍后刷新。'); }
+  } catch (error) {
+    showToast(error.message || 'Fork 失败，请重试。');
   } finally {
-    busy = false;
-    render();
+    setBusy(false);
   }
-  const brief = plan.sections.map(section => '<section class="plan-section"><h3>' + section.band + '</h3><ul>' +
-    section.nodes.map(node => '<li><strong>' + escapeHTML(node.title) + '</strong> · ' + node.status +
-      '<br>' + escapeHTML(node.detail || '待补充') + (node.note ? '<br>备注：' + escapeHTML(node.note) : '') + '</li>').join('') + '</ul></section>').join('');
-  const path = plan.sections.flatMap(section => section.nodes.map(node => '<span>' +
-    escapeHTML(node.title) + ' · ' + node.status + '</span>')).join('<b aria-hidden="true">→</b>');
-  openDialog('完整方案预览', '<strong>' + escapeHTML(plan.title) + ' · 版本 ' + escapeHTML(plan.version) + '</strong>' +
-    (plan.overview ? '<p>' + escapeHTML(plan.overview) + '</p>' : '') +
-    (brief || '<p>当前只有核心创意。继续补充目标或能力，即可细化方案。</p>') +
-    (path ? '<section class="plan-section"><h3>总链路图</h3><div class="plan-path">' + path + '</div></section>' : '') +
-    '<section class="plan-section"><h3>未决清单</h3>' +
-    (plan.remaining.length ? '<ul>' + plan.remaining.map(item => '<li>' + escapeHTML(item) + '</li>').join('') + '</ul>' : '<p>暂无</p>') + '</section>',
-    '<button class="quiet" data-close>继续编辑</button><button class="primary" id="save-plan">' + icon('download') + '导出 Markdown</button>');
-  $('#save-plan').onclick = () => download(plan.title + '.md', plan.markdown, 'text/markdown;charset=utf-8');
 }
 
-function replaceWorkspace() {
-  openDialog('新建创意',
-    '<p>新建后会打开一个空白工作区，当前创意仍保存在数据库中。</p>',
-    '<button class="quiet" data-close>取消</button><button class="primary" id="replace-workspace">新建创意</button>');
-  $('#replace-workspace').onclick = async () => {
-    if (busy) return;
-    busy = true;
+async function loadProfile() {
+  try {
+    const [profile, workspaces] = await Promise.all([getProfile(), getWorkspaces()]);
+    state.profile = profile;
+    state.workspaces = workspaces;
+    renderRecentWorkspaces();
+    renderProfile(profile, workspaces);
+  } catch (error) {
+    showToast(error.message || '个人资料暂时无法读取。');
+  }
+}
+
+async function loadSettings() {
+  try {
+    state.settings = await getSettings();
+    renderSettings(state.settings);
+  } catch (error) {
+    showToast(error.message || '设置暂时无法读取。');
+  }
+}
+
+function openProfileDialog() {
+  if (!profileDialog) return;
+  document.getElementById('profileNameInput').value = state.profile?.name || '';
+  document.getElementById('profileBioInput').value = state.profile?.bio || '';
+  profileDialog.classList.add('open');
+  window.setTimeout(() => document.getElementById('profileNameInput').focus(), 30);
+}
+
+async function saveProfile(event) {
+  event.preventDefault();
+  try {
+    state.profile = await updateProfile({
+      name: document.getElementById('profileNameInput').value.trim(),
+      bio: document.getElementById('profileBioInput').value.trim()
+    });
+    renderProfile(state.profile, state.workspaces);
+    closeDialog(profileDialog);
+    showToast('个人资料已保存。');
+  } catch (error) {
+    showToast(error.message || '个人资料保存失败。');
+  }
+}
+
+async function saveSettingsChange() {
+  if (!state.settings) return;
+  try {
+    state.settings = await updateSettings({
+      tone: document.getElementById('toneSetting').value,
+      style: document.getElementById('styleSetting').value,
+      defaultView: document.getElementById('defaultViewSetting').value,
+      visibility: document.getElementById('visibilitySetting').value,
+      showSource: document.getElementById('showSourceSetting').value === 'true',
+      precheck: document.getElementById('precheckSetting').value === 'true'
+    });
+    renderSettings(state.settings);
+    showToast('设置已保存。');
+  } catch (error) {
+    showToast(error.message || '设置保存失败。');
+    await loadSettings();
+  }
+}
+
+function openCommunityDialog() {
+  if (!communityDialog) return;
+  communityForm.reset();
+  document.getElementById('communityTitleInput').value = state.workspace?.title || '';
+  communityDialog.classList.add('open');
+  window.setTimeout(() => document.getElementById('communityTitleInput').focus(), 30);
+}
+
+async function publishIdea(event) {
+  event.preventDefault();
+  if (!state.workspace) return;
+  try {
+    await publishCommunityIdea({
+      workspaceId: state.workspace.id,
+      title: document.getElementById('communityTitleInput').value.trim(),
+      summary: document.getElementById('communitySummaryInput').value.trim(),
+      topic: document.getElementById('communityTopicInput').value,
+      tags: document.getElementById('communityTagsInput').value.split(/[，,]/).map(item => item.trim()).filter(Boolean)
+    });
+    closeDialog(communityDialog);
+    showToast('点子已发布到社区。');
+    if (state.activePage === 'community') await loadCommunity();
+  } catch (error) {
+    showToast(error.message || '点子发布失败。');
+  }
+}
+
+async function loadPlan() {
+  if (!state.workspace) return;
+  try {
+    state.plan = await getPlan(state.workspace.id);
+  } catch (error) {
+    if (error.status !== 409) showToast(error.message || '方案暂时无法读取。');
+    state.plan = null;
+  }
+  renderPlan(state.plan, state.workspace);
+}
+
+async function loadVersions() {
+  if (!state.workspace) return;
+  try {
+    state.versions = await getVersions(state.workspace.id);
+    renderVersions(state.versions, createVersionSnapshot);
+  } catch (error) {
+    showToast(error.message || '版本记录暂时无法读取。');
+  }
+}
+
+async function createVersionSnapshot() {
+  if (state.busy || !state.workspace) return;
+  setBusy(true);
+  try {
+    const version = await createVersion(state.workspace.id);
+    await loadVersions();
+    showToast(`已保存版本 ${version.versionNo}。`);
+  } catch (error) {
+    showToast(error.message || '版本快照保存失败。');
+  } finally {
+    setBusy(false);
+  }
+}
+
+function setGraphOpen(open) {
+  workbench.classList.toggle('graph-open', open);
+  graphPane.setAttribute('aria-hidden', String(!open));
+  document.querySelectorAll('[data-action="toggle-map"]').forEach(button => {
+    button.classList.toggle('active', open);
+    button.setAttribute('aria-expanded', String(open));
+  });
+  if (open) window.setTimeout(centerGraphCanvas, 290);
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  chatInput.disabled = busy;
+  chatForm.querySelector('[type="submit"]').disabled = busy;
+  createForm.querySelector('[type="submit"]').disabled = busy;
+  for (const sortable of chainSortables) sortable.option('disabled', busy);
+  document.getElementById('threadStatus').textContent = busy
+    ? '正在整理这部分内容…'
+    : state.workspace?.automationReady
+      ? '理解已确认'
+      : state.workspace?.pendingProposal
+        ? '有待确认理解'
+        : '探索中';
+}
+
+function selectGraphNode(node) {
+  state.selectedNodeId = node.id;
+  renderGraph(state.workspace, state.selectedNodeId, selectGraphNode, graphZoom);
+}
+
+function openNodeEditDialog(node, chainItem) {
+  if (state.busy) return;
+  editingNodeId = node.id;
+  document.getElementById('nodeEditTitle').value = node.title || '';
+  document.getElementById('nodeEditStatus').value = node.status || 'pending';
+  document.getElementById('nodeEditBand').value = chainItem.band;
+  document.getElementById('nodeEditNote').value = chainItem.userNote || '';
+  nodeEditDialog.classList.add('open');
+  window.setTimeout(() => document.getElementById('nodeEditTitle').focus(), 30);
+}
+
+async function reloadAfterGraphWrite(message, error) {
+  showToast(error.message || message);
+  if (!state.workspace) return;
+  try {
+    await loadWorkspace(state.workspace.id);
+  } catch {
+    showToast('图谱刷新失败，请重新载入当前创意。');
+  }
+}
+
+async function submitNodeEdit(event) {
+  event.preventDefault();
+  if (state.busy || !editingNodeId || !state.workspace) return;
+  const title = document.getElementById('nodeEditTitle').value.trim();
+  const status = document.getElementById('nodeEditStatus').value;
+  const band = document.getElementById('nodeEditBand').value;
+  const userNote = document.getElementById('nodeEditNote').value.trim();
+  if (!title) {
+    document.getElementById('nodeEditTitle').focus();
+    showToast('节点名称不能为空。');
+    return;
+  }
+
+  const workspaceId = state.workspace.id;
+  setBusy(true);
+  try {
+    const updated = await editNode(workspaceId, editingNodeId, { title, status, band, userNote });
+    closeDialog(nodeEditDialog);
+    applyWorkspace(updated);
+    editingNodeId = null;
     try {
-      adoptWorkspace(await apiRequest('/api/workspaces', { method: 'POST' }));
-      backendReady = true;
-      selectedChoices.clear();
-      selected = null;
-      hasCamera = false;
-      dialog.close();
-      showView('map');
-      $('#message').value = '';
-      $('#message').focus();
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      busy = false;
-      render(true);
+      await reloadWorkspaceList();
+    } catch {
+      showToast('节点已保存，最近创意列表暂时无法更新。');
     }
+  } catch (error) {
+    await reloadAfterGraphWrite('节点修改失败，请重试。', error);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function toggleNodeLock(nodeId, locked) {
+  if (state.busy || !state.workspace) return;
+  const workspaceId = state.workspace.id;
+  setBusy(true);
+  try {
+    const updated = await moveChain(workspaceId, nodeId, { locked });
+    applyWorkspace(updated);
+    try {
+      await reloadWorkspaceList();
+    } catch {
+      showToast('节点锁定状态已保存，最近创意列表暂时无法更新。');
+    }
+  } catch (error) {
+    await reloadAfterGraphWrite('节点锁定状态修改失败。', error);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function persistChainMove(event) {
+  if (!state.workspace || state.busy) return;
+  const cards = [...event.to.querySelectorAll('.chain-card')];
+  const movedIndex = cards.indexOf(event.item);
+  const next = cards[movedIndex + 1];
+  const previous = cards[movedIndex - 1];
+  const anchor = next || previous;
+  const payload = {
+    band: event.to.dataset.band,
+    anchorNodeId: anchor?.dataset.nodeId || null,
+    position: next ? 'before' : 'after'
   };
+  const workspaceId = state.workspace.id;
+  setBusy(true);
+  try {
+    const updated = await moveChain(workspaceId, event.item.dataset.nodeId, payload);
+    applyWorkspace(updated);
+    try {
+      await reloadWorkspaceList();
+    } catch {
+      showToast('链路顺序已保存，最近创意列表暂时无法更新。');
+    }
+  } catch (error) {
+    await reloadAfterGraphWrite('链路顺序保存失败，已重新载入当前创意。', error);
+  } finally {
+    setBusy(false);
+  }
 }
 
-function showSettings() {
-  openDialog('模型设置',
-    '<p>当前对话使用<strong>' + (online ? '已配置的 OpenAI 兼容模型' : '本地规则') +
-    '</strong>。离线模式会保留你的原话并支持图谱编辑，开放式念头探索需要配置真实模型。</p>' +
-    '<p>如需接入真实模型，请参考 README 设置 <code>IDEAMIND_LLM_URL</code>、<code>IDEAMIND_LLM_MODEL</code> 与 <code>IDEAMIND_LLM_KEY</code> 后重启服务。</p>',
-    '<button class="primary" data-close>完成</button>');
+function initializeChainSortables() {
+  for (const sortable of chainSortables) sortable.destroy();
+  chainSortables = [];
+  if (!globalThis.Sortable) {
+    showToast('链路排序组件未能载入，拖动排序不可用。');
+    return;
+  }
+
+  for (const list of document.querySelectorAll('.band-list')) {
+    chainSortables.push(globalThis.Sortable.create(list, {
+      group: 'chain',
+      handle: '.handle',
+      draggable: '.chain-card:not(.locked)',
+      animation: 130,
+      disabled: state.busy,
+      onEnd: event => void persistChainMove(event)
+    }));
+  }
 }
 
-document.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const { view, select, edit, source, action, id, restore, choice } = button.dataset;
-  if (choice) {
-    const set = button.closest('.message-choices');
-    if (busy || set?.dataset.choiceSet !== state.messages.at(-1)?.id) return;
-    if (choice === 'adjust' || choice === 'edit') {
-      $('#message').focus();
-    } else if (set.classList.contains('multi')) {
-      if (selectedChoices.has(choice)) selectedChoices.delete(choice);
-      else selectedChoices.add(choice);
-      button.classList.toggle('selected', selectedChoices.has(choice));
-      button.setAttribute('aria-pressed', String(selectedChoices.has(choice)));
+function updateGraphZoom(delta) {
+  graphZoom = Math.max(65, Math.min(130, graphZoom + delta));
+  document.getElementById('zoomLabel').textContent = `${graphZoom}%`;
+  renderWorkspaceViews();
+  if (workbench.classList.contains('graph-open')) centerGraphCanvas();
+}
+
+async function reloadWorkspaceList() {
+  state.workspaces = await getWorkspaces();
+  renderRecentWorkspaces();
+  renderLibrary(state.workspaces, state.libraryFilter, state.libraryQuery);
+}
+
+async function loadWorkspace(workspaceId) {
+  const workspace = await getWorkspace(workspaceId);
+  applyWorkspace(workspace);
+}
+
+async function bootstrap() {
+  try {
+    state.config = await getConfig();
+  } catch (error) {
+    showToast(error.message || '无法读取模型连接状态。');
+  }
+  renderConnectionState();
+
+  try {
+    state.workspaces = await getWorkspaces();
+    const savedId = storedWorkspaceId();
+    const savedWorkspace = state.workspaces.find(workspace => workspace.id === savedId);
+    const workspace = savedWorkspace || state.workspaces[0];
+    if (workspace) {
+      await loadWorkspace(workspace.id);
     } else {
-      send('', [choice]);
+      const created = await createWorkspace();
+      state.workspaces = await getWorkspaces();
+      applyWorkspace(created);
     }
-    return;
+  } catch (error) {
+    document.getElementById('threadStatus').textContent = '工作区暂时无法读取';
+    showToast(error.message || '无法载入工作区。');
   }
-  if (button.hasAttribute('data-choice-submit')) {
-    send($('#message').value);
-    return;
-  }
-  if (button.hasAttribute('data-close')) dialog.close();
-  if (view) showView(view);
-  if (select) {
-    selected = select;
-    for (const item of all('.map-node')) item.setAttribute('aria-pressed', String(item.dataset.select === selected));
-    renderDetail();
-  }
-  if (action === 'close-detail') {
-    selected = null;
-    for (const item of all('.map-node[aria-pressed="true"]')) item.setAttribute('aria-pressed', 'false');
-    renderDetail();
-  }
-  if (edit) editNode(byId(edit));
-  if (source) {
-    dialog.close();
-    for (const entry of all('.message.highlight')) entry.classList.remove('highlight');
-    const turn = document.getElementById('turn-' + source);
-    turn?.classList.add('highlight');
-    turn?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-  if (restore) {
-    updateWorkspace('/nodes/' + restore, 'PATCH', { active: true });
-  }
-  if (id && action) {
-    const item = chainOf(id);
-    if (!item) return;
-    if (action === 'lock') {
-      updateWorkspace('/chain/' + id, 'PUT', { locked: !item.locked });
-    } else if (action === 'archive' && !item.locked) {
-      updateWorkspace('/nodes/' + id, 'PATCH', { active: false });
-    } else if (action === 'up' || action === 'down') {
-      const adjacent = state.chain.filter(record => record.band === item.band);
-      const index = adjacent.indexOf(item) + (action === 'up' ? -1 : 1);
-      if (adjacent[index]) updateWorkspace('/chain/' + id, 'PUT', {
-        anchorNodeId: adjacent[index].id, position: action === 'up' ? 'before' : 'after', band: item.band
-      });
-    }
-  }
-});
+}
 
-$('#chat-form').addEventListener('submit', event => { event.preventDefault(); send($('#message').value); });
-$('#message').addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
-    event.preventDefault();
-    $('#chat-form').requestSubmit();
+async function submitTurn({ text = chatInput.value, selectedChoices = [], questionId = null } = {}) {
+  if (state.busy || !state.workspace || (!text.trim() && !selectedChoices.length)) return;
+
+  setBusy(true);
+  try {
+    const updated = await sendTurn(state.workspace.id, {
+      text,
+      selectedChoices,
+      questionId
+    });
+    chatInput.value = '';
+    chatInput.style.height = '';
+    applyWorkspace(updated);
+    try {
+      await reloadWorkspaceList();
+    } catch {
+      showToast('对话已保存，最近创意列表暂时无法更新。');
+    }
+  } catch (error) {
+    showToast(error.message || '消息发送失败，请重试。');
+    updateWorkspaceHeader();
+  } finally {
+    setBusy(false);
   }
-});
-$('#generate').onclick = showPlan;
-$('#settings').onclick = showSettings;
-$('#mode').onclick = showSettings;
-$('#new-project').onclick = replaceWorkspace;
-$('#export').onclick = () => download(state.title + '.json', JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
-$('#zoom-out').onclick = () => zoomTo(camera.scale / 1.2);
-$('#zoom-in').onclick = () => zoomTo(camera.scale * 1.2);
-$('#fit-map').onclick = fitMap;
-const viewport = $('#map-viewport');
-let drag = null;
-viewport.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || event.target.closest('button') || !mapBounds.width) return;
-  drag = { x: event.clientX - camera.x, y: event.clientY - camera.y };
-  viewport.setPointerCapture(event.pointerId);
-  viewport.classList.add('panning');
-});
-viewport.addEventListener('pointermove', event => {
-  if (!drag) return;
-  camera.x = event.clientX - drag.x;
-  camera.y = event.clientY - drag.y;
-  applyCamera();
-});
-for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  viewport.addEventListener(event, () => {
-    drag = null;
-    viewport.classList.remove('panning');
+}
+
+async function confirmWholeImage() {
+  if (state.busy || !state.workspace) return;
+  setBusy(true);
+  try {
+    const updated = await confirmImage(state.workspace.id);
+    applyWorkspace(updated);
+    try {
+      await reloadWorkspaceList();
+    } catch {
+      showToast('画像已确认，最近创意列表暂时无法更新。');
+    }
+    showToast('当前画像已确认。');
+  } catch (error) {
+    showToast(error.message || '画像暂时无法确认。');
+    updateWorkspaceHeader();
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function handleChoice(message, choice) {
+  if (state.busy) return;
+  if (message.finalConfirmation) {
+    if (choice.id === 'confirm-image') await confirmWholeImage();
+    else await submitTurn({ text: '我想继续修改当前理解。' });
+    return;
+  }
+
+  if (message.multi) {
+    updateSelectedChoices(message.id, choice.id);
+    return;
+  }
+
+  await submitTurn({
+    text: chatInput.value,
+    selectedChoices: [choice.id],
+    questionId: message.id
   });
 }
-new ResizeObserver(() => { if (currentView === 'map') fitMap(); }).observe(viewport);
 
-render();
-apiRequest('/api/config').then(config => {
-  online = config.online === true;
-  render();
-}).catch(() => {});
-bootstrapRemote();
+function openCreateDialog() {
+  createDialog.classList.add('open');
+  sidebar.classList.remove('mobile-open');
+  window.setTimeout(() => document.getElementById('newIdeaName').focus(), 30);
+}
 
+async function createNewWorkspace(event) {
+  event.preventDefault();
+  if (state.busy) return;
+  const titleInput = document.getElementById('newIdeaName');
+  const title = titleInput.value.trim();
+  const firstThought = document.getElementById('newIdeaFirst').value.trim();
+  if (!title) {
+    titleInput.focus();
+    showToast('请先填写创意名称。');
+    return;
+  }
+
+  setBusy(true);
+  try {
+    const created = await createWorkspace({ title, firstThought });
+    createForm.reset();
+    createDialog.classList.remove('open');
+    applyWorkspace(created);
+    try {
+      await reloadWorkspaceList();
+    } catch {
+      showToast('创意已创建，最近创意列表暂时无法更新。');
+    }
+  } catch (error) {
+    showToast(error.message || '工作区创建失败，请重试。');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function openSourceDialog() {
+  if (!state.workspace) return;
+  sourceDialog.classList.add('open');
+  const sourceList = document.getElementById('sourceList');
+  sourceList.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'message-meta';
+  loading.textContent = '正在读取对话依据…';
+  sourceList.appendChild(loading);
+  try {
+    const sources = await getSources(state.workspace.id);
+    state.workspace.sources = sources;
+    renderSources(sourceList, sources, state.workspace);
+  } catch (error) {
+    renderSources(sourceList, [], state.workspace);
+    showToast(error.message || '无法读取对话依据。');
+  }
+}
+
+function closeDialog(dialog) {
+  dialog.classList.remove('open');
+}
+
+document.addEventListener('click', async event => {
+  const workspaceButton = event.target.closest('[data-workspace-id]');
+  if (workspaceButton) {
+    try {
+      await loadWorkspace(workspaceButton.dataset.workspaceId);
+    } catch (error) {
+      showToast(error.message || '无法切换工作区。');
+    }
+    return;
+  }
+
+  const navigation = event.target.closest('[data-page]');
+  if (navigation) {
+    setPage(navigation.dataset.page);
+    return;
+  }
+
+  const libraryFilter = event.target.closest('[data-filter]');
+  if (libraryFilter) {
+    state.libraryFilter = libraryFilter.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(item =>
+      item.classList.toggle('active', item === libraryFilter));
+    renderLibrary(state.workspaces, state.libraryFilter, state.libraryQuery);
+    return;
+  }
+
+  const communityTopic = event.target.closest('[data-topic]');
+  if (communityTopic) {
+    state.community.topic = communityTopic.dataset.topic;
+    document.querySelectorAll('[data-topic]').forEach(item =>
+      item.classList.toggle('active', item === communityTopic));
+    void loadCommunity();
+    return;
+  }
+
+  const graphTab = event.target.closest('[data-graph-view]');
+  if (graphTab) {
+    document.querySelectorAll('[data-graph-view]').forEach(item => {
+      const active = item === graphTab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    document.getElementById('graphViewport').hidden = graphTab.dataset.graphView !== 'map';
+    document.getElementById('graphViewport').style.display = graphTab.dataset.graphView === 'map' ? 'flex' : 'none';
+    document.getElementById('graphChain').classList.toggle('active', graphTab.dataset.graphView === 'chain');
+    return;
+  }
+
+  const actionButton = event.target.closest('[data-action]');
+  if (!actionButton) {
+    if (event.target === createDialog) closeDialog(createDialog);
+    if (event.target === sourceDialog) closeDialog(sourceDialog);
+    if (event.target === nodeEditDialog) closeDialog(nodeEditDialog);
+    if (event.target === profileDialog) closeDialog(profileDialog);
+    if (event.target === communityDialog) closeDialog(communityDialog);
+    if (window.innerWidth <= 800 && !event.target.closest('.sidebar')) sidebar.classList.remove('mobile-open');
+    return;
+  }
+
+  const action = actionButton.dataset.action;
+  if (action === 'search') {
+    setPage('library');
+    window.setTimeout(() => document.getElementById('librarySearch').focus(), 30);
+  } else if (action === 'new-idea') {
+    openCreateDialog();
+  } else if (action === 'close-dialog') {
+    closeDialog(createDialog);
+  } else if (action === 'close-source') {
+    closeDialog(sourceDialog);
+  } else if (action === 'close-node-edit') {
+    closeDialog(nodeEditDialog);
+  } else if (action === 'close-profile') {
+    closeDialog(profileDialog);
+  } else if (action === 'close-community') {
+    closeDialog(communityDialog);
+  } else if (action === 'mobile-menu') {
+    sidebar.classList.toggle('mobile-open');
+  } else if (action === 'toggle-map') {
+    if (state.activePage !== 'workspace') setPage('workspace');
+    setGraphOpen(!workbench.classList.contains('graph-open'));
+  } else if (action === 'source') {
+    await openSourceDialog();
+  } else if (action === 'thinking') {
+    const details = actionButton.nextElementSibling;
+    details.hidden = !details.hidden;
+    actionButton.textContent = details.hidden ? '展开依据' : '收起依据';
+  } else if (action === 'attach') {
+    showToast('此工作区暂不提供文件上传。');
+  } else if (action === 'help') {
+    showToast('点击右侧图谱按钮可展开或收起理解视图。');
+  } else if (action === 'thread-menu') {
+    showToast('工作区保存在本机数据库中。');
+  } else if (action === 'toast') {
+    showToast(actionButton.dataset.message || '');
+  } else if (action === 'edit-profile') {
+    openProfileDialog();
+  } else if (action === 'share-idea') {
+    openCommunityDialog();
+  } else if (action === 'sort') {
+    state.community.sort = state.community.sort === 'recent' ? 'favorites' : 'recent';
+    document.getElementById('sortLabel').textContent = state.community.sort === 'recent' ? '最近更新' : '最多收藏';
+    await loadCommunity();
+  } else if (action === 'refresh-plan') {
+    await loadPlan();
+    showToast('方案预览已更新。');
+  } else if (action === 'snapshot') {
+    await createVersionSnapshot();
+  } else if (action === 'zoom-in' || action === 'zoom-out') {
+    updateGraphZoom(action === 'zoom-in' ? 10 : -10);
+  } else if (action === 'export') {
+    if (!state.workspace) return;
+    try {
+      const isPlanExport = state.activePage === 'deliverable';
+      if (isPlanExport && !state.plan) await loadPlan();
+      const content = isPlanExport && state.plan
+        ? state.plan.markdown
+        : JSON.stringify(await getWorkspace(state.workspace.id), null, 2);
+      const blob = new Blob([content], {
+        type: isPlanExport ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const filename = (state.workspace.title || 'IdeaMind-创意')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .trim() || 'IdeaMind-创意';
+      link.download = `${filename}.${isPlanExport ? 'md' : 'json'}`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      showToast(error.message || '图谱数据导出失败。');
+    }
+  }
+});
+
+chatForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const selectedChoices = state.selectedQuestionId
+    ? [...state.selectedChoices]
+    : [];
+  const questionId = selectedChoices.length ? state.selectedQuestionId : null;
+  void submitTurn({
+    text: chatInput.value,
+    selectedChoices,
+    questionId
+  });
+});
+
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = `${Math.min(chatInput.scrollHeight, 140)}px`;
+});
+chatInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    chatForm.requestSubmit();
+  }
+});
+
+createForm.addEventListener('submit', event => {
+  void createNewWorkspace(event);
+});
+nodeEditForm.addEventListener('submit', event => {
+  void submitNodeEdit(event);
+});
+document.getElementById('librarySearch').addEventListener('input', event => {
+  state.libraryQuery = event.target.value;
+  renderLibrary(state.workspaces, state.libraryFilter, state.libraryQuery);
+});
+document.getElementById('communitySearch').addEventListener('input', event => {
+  state.community.query = event.target.value;
+  void loadCommunity();
+});
+profileForm?.addEventListener('submit', event => void saveProfile(event));
+communityForm?.addEventListener('submit', event => void publishIdea(event));
+['toneSetting', 'styleSetting', 'defaultViewSetting', 'visibilitySetting', 'showSourceSetting', 'precheckSetting']
+  .forEach(id => document.getElementById(id)?.addEventListener('change', () => void saveSettingsChange()));
+document.getElementById('scrollLatest').addEventListener('click', () => {
+  const thread = document.getElementById('threadScroll');
+  thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
+});
+
+document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
+    event.preventDefault();
+    openCreateDialog();
+  }
+  if (event.key === 'Escape') {
+    closeDialog(createDialog);
+    closeDialog(sourceDialog);
+    closeDialog(nodeEditDialog);
+    closeDialog(profileDialog);
+    closeDialog(communityDialog);
+    sidebar.classList.remove('mobile-open');
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 800) sidebar.classList.remove('mobile-open');
+  if (workbench.classList.contains('graph-open')) renderWorkspaceViews();
+});
+
+void bootstrap();

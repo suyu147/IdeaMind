@@ -27,6 +27,20 @@ public interface NodeMapper {
         """)
     List<NodeEntity> findByWorkspace(String workspaceId);
 
+    @Select("""
+        SELECT COUNT(*) FROM ideamind_node
+        WHERE workspace_id = #{workspaceId} AND active = TRUE
+        """)
+    int countActiveByWorkspace(String workspaceId);
+
+    @Select("""
+        SELECT detail FROM ideamind_node
+        WHERE workspace_id = #{workspaceId} AND active = TRUE AND type = '项目'
+        ORDER BY created_at ASC
+        LIMIT 1
+        """)
+    String findRootDetail(String workspaceId);
+
     @Select("SELECT * FROM ideamind_node WHERE id = #{id} AND workspace_id = #{workspaceId}")
     NodeEntity findById(String id, String workspaceId);
 

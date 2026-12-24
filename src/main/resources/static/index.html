@@ -3,79 +3,256 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f3">
   <title>IdeaMind · 创意工作台</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/vendor/Sortable.min.js" defer></script>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <a href="/" class="identity"><span class="brand-icon" data-icon="logo"></span><span>IdeaMind</span></a>
-      <div class="workspace"><span class="top-slash">/</span><span>创意工作台</span></div>
-      <div class="top-actions">
-        <button class="quiet" id="new-project"><i data-icon="plus"></i><span>新建创意</span></button>
-        <button class="icon-btn" id="settings" aria-label="模型设置" title="模型设置"><i data-icon="settings"></i></button>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+      <div class="brand-row">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>IdeaMind<span class="brand-caption">创意慢慢成形</span></span></div>
+        <button class="icon-button" type="button" data-action="search" aria-label="搜索创意" data-icon="search"></button>
       </div>
-    </header>
 
-    <main class="main">
-      <section class="heading" aria-labelledby="title">
-        <div>
-          <p class="eyebrow"><span></span> 创意探索</p>
-          <h1 id="title"></h1>
-          <p class="subtitle">从一个模糊念头开始，在对话里慢慢弄清自己想做什么。</p>
+      <button class="new-idea" type="button" data-action="new-idea"><span class="plus icon" data-icon="plus"></span><span>新建创意</span><span class="nav-count">⌘ N</span></button>
+
+      <div class="side-label">工作区</div>
+      <nav class="side-nav">
+        <button class="nav-item active" type="button" data-page="workspace"><span class="icon" data-icon="chat"></span><span>探索工作台</span></button>
+        <button class="nav-item" type="button" data-page="library"><span class="icon" data-icon="layers"></span><span>创意库</span></button>
+        <button class="nav-item" type="button" data-page="deliverable"><span class="icon" data-icon="file"></span><span>方案与交付</span></button>
+        <button class="nav-item" type="button" data-page="versions"><span class="icon" data-icon="history"></span><span>版本历史</span></button>
+        <button class="nav-item" type="button" data-page="community"><span class="icon" data-icon="spark"></span><span>点子社区</span></button>
+      </nav>
+
+      <div class="side-divider"></div>
+      <div class="side-label recent-label"><span>最近创意</span><button class="icon-button" style="width:25px;height:25px" data-page="library" aria-label="查看全部创意" data-icon="arrow"></button></div>
+      <div class="side-nav" id="recentProjects"><div class="message-meta">创意将从工作区列表载入。</div></div>
+
+      <div class="sidebar-spacer"></div>
+      <div class="model-card">
+        <div class="model-mark icon" data-icon="spark"></div>
+        <div class="model-copy"><div class="model-title">AI 探索助手</div><div class="model-subtitle" id="modelConnectionState">连接状态待载入</div></div>
+        <button class="icon-button" style="width:28px;height:28px" type="button" data-page="settings" aria-label="模型设置" data-icon="settings"></button>
+      </div>
+      <button class="user-card" type="button" data-page="profile">
+        <span class="user-avatar" id="profileAvatar"></span>
+        <span class="user-meta"><span class="user-name" id="sidebarProfileName"></span><span class="user-plan">个人工作区</span></span>
+        <span class="icon" style="color:#a0a59e" data-icon="more"></span>
+      </button>
+    </aside>
+
+    <main class="main" id="main">
+      <section class="screen active" id="screen-workspace" aria-label="探索工作台">
+        <div class="workbench" id="workbench">
+          <section class="chat-pane" aria-label="创意对话">
+            <header class="thread-head">
+              <div class="thread-title">
+                <button class="icon-button mobile-menu" type="button" data-action="mobile-menu" aria-label="打开导航" data-icon="menu"></button>
+                <span class="thread-name" id="threadTitle"></span>
+                <span class="thread-status" id="threadStatus">正在读取工作区</span>
+              </div>
+              <div class="thread-actions">
+                <button class="icon-button history-action" type="button" data-page="versions" aria-label="查看版本历史" title="版本历史" data-icon="history"></button>
+                <button class="icon-button" type="button" data-page="deliverable" aria-label="打开方案" title="方案与交付" data-icon="file"></button>
+                <button class="icon-button" type="button" data-action="thread-menu" aria-label="更多操作" title="更多操作" data-icon="more"></button>
+              </div>
+            </header>
+
+            <div class="thread-scroll" id="threadScroll">
+              <div class="chat-column" id="chatMessages"><div class="chat-flex-space"></div><div class="message-meta">当前对话将在加载真实工作区后显示。</div></div>
+            </div>
+
+            <footer class="composer-wrap">
+              <button class="scroll-latest" type="button" id="scrollLatest" aria-label="回到对话末尾" data-icon="down"></button>
+              <form class="composer" id="chatForm">
+                <label class="sr-only" for="chatInput">继续描述你的想法</label>
+                <textarea id="chatInput" rows="2" maxlength="2000" placeholder="想到什么就说什么，暂时不确定也没关系…"></textarea>
+                <div class="composer-bottom">
+                  <div class="composer-tools">
+                    <button class="composer-tool" type="button" data-action="attach" title="添加资料" aria-label="添加资料"><span class="icon" data-icon="plus"></span></button>
+                    <span class="mode-chip">当前创意</span>
+                    <button class="composer-tool" type="button" data-action="source" title="资料与依据"><span class="icon" data-icon="cloud"></span><span>依据</span></button>
+                  </div>
+                  <div class="composer-submit">
+                    <span class="mode-chip">对话 <span class="icon" style="width:13px;height:13px" data-icon="chevron"></span></span>
+                    <button class="send-button" type="submit" aria-label="发送" data-icon="send"></button>
+                  </div>
+                </div>
+              </form>
+              <p class="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+            </footer>
+          </section>
+
+          <aside class="tool-rail" aria-label="创意工具">
+            <button class="rail-button" type="button" data-action="toggle-map" data-tooltip="心智图谱" aria-label="展开或收起心智图谱" aria-expanded="false" data-icon="map"></button>
+            <button class="rail-button" type="button" data-page="deliverable" data-tooltip="方案与交付" aria-label="方案与交付" data-icon="file"></button>
+            <button class="rail-button" type="button" data-page="versions" data-tooltip="版本历史" aria-label="版本历史" data-icon="history"></button>
+            <span class="rail-rule"></span>
+            <button class="rail-button" type="button" data-page="settings" data-tooltip="工作区设置" aria-label="工作区设置" data-icon="settings"></button>
+            <span class="rail-bottom"></span>
+            <button class="rail-button" type="button" data-action="help" data-tooltip="使用提示" aria-label="使用提示" data-icon="help"></button>
+          </aside>
+
+          <section class="graph-pane" id="graphPane" aria-label="心智图谱面板" aria-hidden="true">
+            <header class="graph-head">
+              <div class="graph-title"><span class="icon" style="color:#728b73" data-icon="map"></span><strong>理解图谱</strong></div>
+              <div class="graph-tabs" role="tablist" aria-label="理解视图">
+                <button class="graph-tab active" type="button" role="tab" aria-selected="true" data-graph-view="map"><span class="icon" style="width:14px;height:14px" data-icon="map"></span>图谱</button>
+                <button class="graph-tab" type="button" role="tab" aria-selected="false" data-graph-view="chain"><span class="icon" style="width:14px;height:14px" data-icon="chain"></span>链路</button>
+              </div>
+              <div class="graph-actions">
+                <div class="zoom-control" style="display:flex;align-items:center">
+                  <button class="icon-button" type="button" data-action="zoom-out" aria-label="缩小图谱" data-icon="minus"></button>
+                  <span class="zoom-label" id="zoomLabel">100%</span>
+                  <button class="icon-button" type="button" data-action="zoom-in" aria-label="放大图谱" data-icon="plus"></button>
+                </div>
+                <button class="icon-button" type="button" data-action="export" aria-label="导出图谱数据" title="导出图谱" data-icon="download"></button>
+                <button class="icon-button" type="button" data-action="toggle-map" aria-label="收起图谱" title="收起图谱" data-icon="close"></button>
+              </div>
+            </header>
+            <div class="graph-content">
+              <div class="graph-legend"><span class="legend-item"><i class="legend-dot"></i>已确认</span><span class="legend-item"><i class="legend-dot guess"></i>AI 猜测</span><span class="legend-item"><i class="legend-dot pending"></i>待确认</span><span class="legend-item"><i class="legend-dot conflict"></i>有冲突</span></div>
+              <div class="graph-viewport" id="graphViewport">
+                <div class="graph-stage-wrap" id="graphStageWrap">
+                  <div class="message-meta" id="graphEmptyState">节点信息将在工作区载入后显示。</div>
+                </div>
+              </div>
+              <div class="graph-chain" id="graphChain"><p class="chain-note">按逻辑关系整理创意内容。点击节点查看它在对话中的来源。</p><p class="message-meta">当前工作区尚无逻辑链路。</p></div>
+              <div class="node-detail" id="nodeDetail" aria-live="polite">
+                <span class="node-detail-icon icon" data-icon="quote"></span><div class="node-detail-copy"><div class="node-detail-title" id="nodeDetailTitle">来源与状态</div><div class="node-detail-text" id="nodeDetailText">选择图谱节点后查看对应的对话来源。</div></div>
+                <button class="icon-button" type="button" data-action="source" aria-label="查看全部对话来源" data-icon="arrow"></button>
+              </div>
+            </div>
+          </section>
         </div>
-        <button class="primary" id="generate"><i data-icon="sparkle"></i>生成完整方案</button>
       </section>
 
-      <div class="board">
-        <section class="chat panel" aria-labelledby="chat-title">
-          <header class="panel-head chat-head">
-            <div class="panel-identity"><span class="panel-icon" data-icon="chat"></span><div><h2 id="chat-title">念头探索</h2><p>不必先知道要做什么</p></div></div>
-            <button class="mode" id="mode" title="查看当前对话模式"><span></span> 离线演示</button>
-          </header>
-          <div id="messages" class="messages" role="log" aria-live="polite"></div>
-          <div class="chat-bottom">
-            <div id="suggestions" class="suggestions"></div>
-            <form id="chat-form" class="composer">
-              <label class="sr-only" for="message">描述你的想法</label>
-              <textarea id="message" rows="2" maxlength="2000" placeholder="继续描述你的想法…"></textarea>
-              <button type="submit" class="send" id="send" aria-label="发送消息"><i data-icon="arrow-up"></i></button>
-            </form>
-            <p class="keyboard">Enter 发送 <span>·</span> Shift + Enter 换行</p>
-          </div>
-        </section>
+      <section class="screen content-screen" id="screen-library" aria-label="创意库">
+        <div class="page-topline"><span>IDEAS</span><span>·</span><span>我的工作区</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">创意库</h1><p class="page-subtitle">每个想法都有自己的空间，可以从任何一句话开始。</p></div><button class="primary-button" type="button" data-action="new-idea"><span class="icon" data-icon="plus"></span>新建创意</button></div>
+        <div class="mini-stat-row"><div class="mini-stat"><strong id="libraryTotalCount">—</strong><span>全部创意</span></div><div class="mini-stat"><strong id="libraryExploringCount">—</strong><span>正在探索</span></div><div class="mini-stat"><strong id="libraryReadyCount">—</strong><span>已有方案</span></div></div>
+        <div class="filter-row"><button class="filter-pill active" type="button" data-filter="all">全部</button><button class="filter-pill" type="button" data-filter="exploring">探索中</button><button class="filter-pill" type="button" data-filter="ready">已整理</button><span style="flex:1"></span><label class="search-line" style="width:min(290px,45vw)"><span class="icon" data-icon="search"></span><input id="librarySearch" placeholder="搜索创意" aria-label="搜索创意"></label></div>
+        <div class="project-list" id="projectList"><div class="message-meta">创意将从工作区列表载入。</div></div>
+      </section>
 
-        <section class="understanding panel" aria-label="需求可视化">
-          <header class="panel-head map-head">
-            <div class="tabs" role="tablist" aria-label="需求视图">
-              <button class="tab" role="tab" id="map-tab" aria-controls="map-view" aria-selected="true" data-view="map"><i data-icon="map"></i>心智图谱</button>
-              <button class="tab" role="tab" id="chain-tab" aria-controls="chain-view" aria-selected="false" data-view="chain"><i data-icon="chain"></i>逻辑链路</button>
-            </div>
-            <button class="icon-btn" id="export" title="导出工作区 JSON" aria-label="导出工作区 JSON"><i data-icon="download"></i></button>
-          </header>
-          <div id="map-view" class="view map-view" role="tabpanel" aria-labelledby="map-tab">
-            <div class="legend" id="legend"></div>
-            <div id="map-viewport" class="map-viewport"><div id="map-stage" class="map-stage"></div></div>
-            <div id="map-tools" class="map-tools">
-              <div class="zoom-buttons">
-                <button id="zoom-out" class="icon-btn" aria-label="缩小"><i data-icon="minus"></i></button>
-                <span id="zoom-level">100%</span>
-                <button id="zoom-in" class="icon-btn" aria-label="放大"><i data-icon="plus"></i></button>
-              </div>
-              <button id="fit-map" class="icon-btn fit" aria-label="适应画布" title="适应画布"><i data-icon="expand"></i></button>
-            </div>
-            <div id="map-detail" class="map-detail" hidden></div>
-          </div>
-          <div id="chain-view" class="view chain-view" role="tabpanel" aria-labelledby="chain-tab" hidden></div>
-          <footer id="view-footer" class="view-footer"></footer>
-        </section>
-      </div>
-      <footer class="page-footer"><span>IdeaMind</span><span class="local"><i data-icon="device"></i> 创意保存在工作区数据库</span></footer>
+      <section class="screen content-screen" id="screen-deliverable" aria-label="方案与交付">
+        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回探索</button><span>·</span><span id="planBreadcrumb"></span></div>
+        <div class="page-title-row"><div><h1 class="page-title">当前方案</h1><p class="page-subtitle">基于目前已确认的想法整理，未决定的内容单独保留。</p></div><div style="display:flex;gap:7px"><button class="quiet-button" type="button" data-action="export"><span class="icon" data-icon="download"></span>导出</button><button class="primary-button" type="button" data-action="refresh-plan"><span class="icon" data-icon="refresh"></span>更新预览</button></div></div>
+        <div class="deliverable-layout">
+          <article class="document-card" id="planDocument"><div class="document-meta"><span id="planMeta">方案内容载入中</span><span></span></div><div class="doc-eyebrow">Idea brief</div><h2 id="planTitle"></h2><p class="doc-lead" id="planOverview">方案将在确认画像后生成。</p><div id="planSections"></div></article>
+          <aside class="deliverable-side" id="deliverableSummary"><div class="summary-card"><h3>当前理解</h3><div id="confirmedSummary"></div></div><div class="summary-card"><h3 id="remainingSummaryTitle">尚待确认</h3><div id="remainingSummary"></div></div><button class="quiet-button" type="button" data-page="versions"><span class="icon" data-icon="history"></span>查看版本历史</button><button class="quiet-button" type="button" data-action="toggle-map"><span class="icon" data-icon="map"></span>在图谱中查看</button></aside>
+        </div>
+      </section>
+
+      <section class="screen content-screen" id="screen-versions" aria-label="版本历史">
+        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回探索</button><span>·</span><span id="versionBreadcrumb"></span></div>
+        <div class="page-title-row"><div><h1 class="page-title">版本历史</h1><p class="page-subtitle">理解会随对话逐步变化。你可以回看每次关键确认与调整。</p></div><button class="quiet-button" type="button" data-action="snapshot"><span class="icon" data-icon="bookmark"></span>保存当前节点</button></div>
+        <div class="versions-list" id="versionsList"><div class="message-meta">版本记录将从接口载入。</div></div>
+      </section>
+
+      <section class="screen content-screen" id="screen-community" aria-label="点子社区">
+        <div class="page-topline"><span>DISCOVER</span><span>·</span><span>点子社区</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">看看大家正在想什么</h1><p class="page-subtitle">浏览正在成形的创意，也可以把喜欢的方向带回自己的工作区。</p></div><button class="quiet-button" type="button" data-action="share-idea"><span class="icon" data-icon="plus"></span>分享一个想法</button></div>
+        <div class="community-toolbar"><label class="search-line"><span class="icon" data-icon="search"></span><input id="communitySearch" placeholder="搜索点子、主题或作者" aria-label="搜索社区点子"></label><button class="quiet-button" type="button" data-action="sort"><span class="icon" data-icon="filter"></span><span id="sortLabel">最近更新</span></button></div>
+        <div class="filter-row" style="margin-bottom:15px"><button class="filter-pill active" type="button" data-topic="全部">全部</button><button class="filter-pill" type="button" data-topic="生活">生活灵感</button><button class="filter-pill" type="button" data-topic="教育">学习教育</button><button class="filter-pill" type="button" data-topic="健康">健康关怀</button></div>
+        <div class="idea-grid" id="ideaGrid"><div class="idea-card"><div class="message-meta">社区内容将从接口载入。</div></div></div>
+      </section>
+
+      <section class="screen content-screen" id="screen-profile" aria-label="个人中心">
+        <div class="page-topline"><span>MY SPACE</span><span>·</span><span>个人空间</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">我的空间</h1><p class="page-subtitle">管理自己的创意、收藏和从社区带回的灵感。</p></div><button class="quiet-button" type="button" data-page="settings"><span class="icon" data-icon="settings"></span>设置</button></div>
+        <div class="profile-hero"><span class="user-avatar" id="profilePageAvatar"></span><div style="flex:1"><h2 class="profile-name" id="profileName"></h2><p class="profile-note" id="profileBio"></p></div><button class="quiet-button" type="button" data-action="edit-profile">编辑资料</button></div>
+        <div class="mini-stat-row"><div class="mini-stat"><strong id="profileIdeaCount">—</strong><span>我的创意</span></div><div class="mini-stat"><strong id="profileFavoriteCount">—</strong><span>已收藏</span></div><div class="mini-stat"><strong id="profileForkCount">—</strong><span>Fork 灵感</span></div></div>
+        <div class="page-title-row" style="align-items:center;margin-top:4px;margin-bottom:15px"><div><h2 style="margin:0;color:#444a42;font-size:14px;font-weight:590">最近整理</h2></div><button class="quiet-button" type="button" data-page="library">查看全部 <span class="icon" data-icon="arrow"></span></button></div>
+        <div class="project-list" id="recentlyUpdatedProjects"><div class="message-meta">最近创意将从工作区列表载入。</div></div>
+      </section>
+
+      <section class="screen content-screen" id="screen-settings" aria-label="设置">
+        <div class="page-topline"><button class="quiet-button" type="button" data-page="workspace" style="min-height:27px;padding:0 8px;border:0"><span class="icon" style="width:13px;height:13px" data-icon="back"></span>返回工作台</button><span>·</span><span>设置</span></div>
+        <div class="page-title-row"><div><h1 class="page-title">工作区设置</h1><p class="page-subtitle">调整演示偏好与工作区显示方式。</p></div></div>
+        <div class="settings-grid">
+          <section class="settings-card"><h3>AI 探索</h3><p>调整对话里问题的节奏与表达方式。</p><div class="settings-line"><span>对话语气</span><select id="toneSetting" aria-label="对话语气" disabled><option selected>载入设置后可编辑</option><option>温和直接</option><option>简洁清晰</option><option>开放引导</option></select></div><div class="settings-line"><span>创意探索风格</span><select id="styleSetting" aria-label="创意探索风格" disabled><option selected>载入设置后可编辑</option><option>先理解再补充</option><option>开放发散</option><option>偏结构化</option></select></div></section>
+          <section class="settings-card"><h3>图谱显示</h3><p>选择工作台打开时呈现的理解视图。</p><div class="settings-line"><span>默认视图</span><select id="defaultViewSetting" aria-label="图谱默认视图" disabled><option value="map">心智图谱</option><option value="chain">逻辑链路</option></select></div><div class="settings-line"><span>节点来源标记</span><select id="showSourceSetting" aria-label="节点来源标记" disabled><option value="true">显示来源</option><option value="false">隐藏来源</option></select></div></section>
+          <section class="settings-card"><h3>模型连接</h3><p>当前模型连接状态由服务配置提供。</p><div class="settings-line"><span>连接状态</span><span id="settingsModelState">等待连接状态</span></div><div class="settings-line"><span>连接测试</span><button class="quiet-button" style="min-height:26px;padding:0 8px" type="button" data-action="toast" data-message="连接状态将在接口接入后显示。">查看</button></div></section>
+          <section class="settings-card"><h3>隐私与分享</h3><p>创意默认留在个人工作区，公开前可以检查展示内容。</p><div class="settings-line"><span>默认可见范围</span><select id="visibilitySetting" aria-label="默认可见范围" disabled><option value="private">仅自己可见</option><option value="link">分享链接可见</option><option value="public">公开到社区</option></select></div><div class="settings-line"><span>分享前检查</span><select id="precheckSetting" aria-label="分享前检查" disabled><option value="true">开启</option><option value="false">关闭</option></select></div></section>
+        </div>
+      </section>
     </main>
   </div>
-  <dialog id="dialog"></dialog>
-  <div id="toast" class="toast" role="status" hidden></div>
-  <script type="module" src="/app.mjs"></script>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="dialog-backdrop" id="newIdeaDialog" role="dialog" aria-modal="true" aria-labelledby="newIdeaTitle">
+    <form class="dialog" id="newIdeaForm">
+      <h2 id="newIdeaTitle">从一个念头开始</h2><p class="dialog-copy">先写下一个临时标题，之后还可以在对话里慢慢调整。</p>
+      <label class="dialog-label" for="newIdeaName">创意名称</label><input class="dialog-input" id="newIdeaName" maxlength="48" placeholder="输入创意名称" autocomplete="off">
+      <label class="dialog-label" for="newIdeaFirst">此刻最想聊的事（可选）</label><input class="dialog-input" id="newIdeaFirst" maxlength="2000" placeholder="写下你现在想到的第一句话">
+      <div class="dialog-actions"><button class="quiet-button" type="button" data-action="close-dialog">稍后再说</button><button class="primary-button" type="submit">进入工作台 <span class="icon" data-icon="arrow"></span></button></div>
+    </form>
+  </div>
+  <div class="dialog-backdrop" id="sourceDialog" role="dialog" aria-modal="true" aria-labelledby="sourceDialogTitle">
+    <section class="dialog">
+      <h2 id="sourceDialogTitle">对话依据</h2>
+      <p class="dialog-copy">查看与当前创意相关的来源记录。</p>
+      <div id="sourceList"></div>
+      <div class="dialog-actions"><button class="quiet-button" type="button" data-action="close-source">关闭</button></div>
+    </section>
+  </div>
+  <div class="dialog-backdrop" id="nodeEditDialog" role="dialog" aria-modal="true" aria-labelledby="nodeEditHeading">
+    <form class="dialog" id="nodeEditForm">
+      <h2 id="nodeEditHeading">编辑理解节点</h2>
+      <label class="dialog-label" for="nodeEditTitle">节点名称</label>
+      <input class="dialog-input" id="nodeEditTitle" name="title" maxlength="255" required>
+      <label class="dialog-label" for="nodeEditStatus">理解状态</label>
+      <select class="dialog-input" id="nodeEditStatus" name="status">
+        <option value="confirmed">已确认</option>
+        <option value="guess">AI 猜测</option>
+        <option value="pending">待确认</option>
+        <option value="conflict">有冲突</option>
+      </select>
+      <label class="dialog-label" for="nodeEditBand">链路阶段</label>
+      <select class="dialog-input" id="nodeEditBand" name="band">
+        <option>基础</option>
+        <option>能力</option>
+        <option>决策</option>
+        <option>实现</option>
+        <option>验证与交付</option>
+      </select>
+      <label class="dialog-label" for="nodeEditNote">节点备注</label>
+      <textarea class="dialog-input" id="nodeEditNote" name="userNote" rows="3" maxlength="2000" style="height:auto;min-height:80px;padding-top:9px;padding-bottom:9px;resize:vertical"></textarea>
+      <div class="dialog-actions">
+        <button class="quiet-button" type="button" data-action="close-node-edit">取消</button>
+        <button class="primary-button" type="submit">保存节点</button>
+      </div>
+    </form>
+  </div>
+  <div class="dialog-backdrop" id="profileDialog" role="dialog" aria-modal="true" aria-labelledby="profileDialogTitle">
+    <form class="dialog" id="profileForm">
+      <h2 id="profileDialogTitle">编辑个人资料</h2>
+      <label class="dialog-label" for="profileNameInput">昵称</label>
+      <input class="dialog-input" id="profileNameInput" maxlength="120" required>
+      <label class="dialog-label" for="profileBioInput">简介</label>
+      <textarea class="dialog-input" id="profileBioInput" maxlength="500" rows="3" style="height:auto;min-height:80px;padding-top:9px;padding-bottom:9px;resize:vertical"></textarea>
+      <div class="dialog-actions"><button class="quiet-button" type="button" data-action="close-profile">取消</button><button class="primary-button" type="submit">保存资料</button></div>
+    </form>
+  </div>
+  <div class="dialog-backdrop" id="communityDialog" role="dialog" aria-modal="true" aria-labelledby="communityDialogTitle">
+    <form class="dialog" id="communityForm">
+      <h2 id="communityDialogTitle">分享一个想法</h2>
+      <p class="dialog-copy">发布当前工作区的真实摘要和标签。</p>
+      <label class="dialog-label" for="communityTitleInput">点子标题</label>
+      <input class="dialog-input" id="communityTitleInput" maxlength="255" required>
+      <label class="dialog-label" for="communitySummaryInput">摘要</label>
+      <textarea class="dialog-input" id="communitySummaryInput" maxlength="2000" rows="3" style="height:auto;min-height:80px;padding-top:9px;padding-bottom:9px;resize:vertical"></textarea>
+      <label class="dialog-label" for="communityTopicInput">主题</label>
+      <select class="dialog-input" id="communityTopicInput"><option value="生活">生活灵感</option><option value="教育">学习教育</option><option value="健康">健康关怀</option></select>
+      <label class="dialog-label" for="communityTagsInput">标签（用逗号分隔）</label>
+      <input class="dialog-input" id="communityTagsInput" maxlength="200" placeholder="例如：邻里,互助">
+      <div class="dialog-actions"><button class="quiet-button" type="button" data-action="close-community">取消</button><button class="primary-button" type="submit">发布点子</button></div>
+    </form>
+  </div>
+<script type="module" src="/app.mjs"></script>
 </body>
 </html>

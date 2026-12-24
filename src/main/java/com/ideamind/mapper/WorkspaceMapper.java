@@ -3,8 +3,11 @@ package com.ideamind.mapper;
 import com.ideamind.entity.WorkspaceEntity;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
+
+import java.util.List;
 
 @Mapper
 public interface WorkspaceMapper {
@@ -18,6 +21,15 @@ public interface WorkspaceMapper {
     @Select("SELECT * FROM ideamind_workspace WHERE id = #{id}")
     WorkspaceEntity findById(String id);
 
+    @Select("""
+        SELECT * FROM ideamind_workspace
+        ORDER BY updated_at DESC, created_at DESC
+        """)
+    List<WorkspaceEntity> findAll();
+
+    @Select("SELECT COUNT(*) FROM ideamind_workspace")
+    int countAll();
+
     @Select("SELECT * FROM ideamind_workspace WHERE id = #{id} FOR UPDATE")
     WorkspaceEntity lockById(String id);
 
@@ -28,4 +40,14 @@ public interface WorkspaceMapper {
         WHERE id = #{id}
         """)
     int update(WorkspaceEntity entity);
+
+    @Update("""
+        UPDATE ideamind_workspace
+        SET title = #{title}, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+        """)
+    int rename(@Param("id") String id, @Param("title") String title);
+
+    @Update("UPDATE ideamind_workspace SET updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
+    int touch(String id);
 }

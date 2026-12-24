@@ -6,6 +6,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.util.List;
+
 @Mapper
 public interface ImageVersionMapper {
     @Insert("""
@@ -23,6 +25,13 @@ public interface ImageVersionMapper {
         LIMIT 1
         """)
     ImageVersionEntity findLatest(String workspaceId);
+
+    @Select("""
+        SELECT * FROM ideamind_image_version
+        WHERE workspace_id = #{workspaceId}
+        ORDER BY version_no DESC
+        """)
+    List<ImageVersionEntity> findByWorkspace(String workspaceId);
 
     @Select("""
         SELECT * FROM ideamind_image_version

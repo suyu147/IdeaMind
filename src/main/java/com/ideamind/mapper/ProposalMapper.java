@@ -24,6 +24,12 @@ public interface ProposalMapper {
         """)
     List<ProposalEntity> findPending(String workspaceId);
 
+    @Select("""
+        SELECT COUNT(*) FROM ideamind_proposal
+        WHERE workspace_id = #{workspaceId} AND status = 'PENDING'
+        """)
+    int countPending(String workspaceId);
+
     @Select("SELECT * FROM ideamind_proposal WHERE id = #{id} AND workspace_id = #{workspaceId}")
     ProposalEntity findById(String id, String workspaceId);
 
